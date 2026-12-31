@@ -764,6 +764,13 @@ function AI() {
     <AIForm key={JSON.stringify(shown)} saved={shown} update={setConfig} />
   );
 }
+/** Blank is null, the API’s own default; undefined is not a usable limit. */
+function parseLimit(text: string) {
+  const t = text.trim();
+  const n = Number(t);
+  if (!t) return null;
+  return /^\d+$/.test(t) && n > 0 && Number.isSafeInteger(n) ? n : undefined;
+}
 function AIForm({
   saved,
   update,
@@ -773,6 +780,11 @@ function AIForm({
 }) {
   const [f, set] = useState(saved);
   const [keys, setKeys] = useState({ todayKey: "", chatKey: "" });
+  const typedLimits = {
+    todayMaxTokens: String(saved.todayMaxTokens ?? ""),
+    chatMaxTokens: String(saved.chatMaxTokens ?? ""),
+  };
+  const [limits, setLimits] = useState(typedLimits);
   const [busy, act] = useAct();
   const patch = (p: Partial<Config>) => set({ ...f, ...p });
   const editable = [
@@ -789,6 +801,12 @@ function AIForm({
     if (JSON.stringify(f[k]) !== JSON.stringify(saved[k])) changed[k] = f[k];
   for (const k of ["todayKey", "chatKey"] as const)
     if (keys[k]) changed[k] = keys[k].trim();
+  let badLimit = false;
+  for (const k of ["todayMaxTokens", "chatMaxTokens"] as const) {
+    const n = parseLimit(limits[k]);
+    if (n === undefined) badLimit = true;
+    else if (saved[k] !== undefined && n !== saved[k]) changed[k] = n;
+  }
   const zones =
     typeof Intl.supportedValuesOf === "function"
       ? Intl.supportedValuesOf("timeZone")
@@ -796,6 +814,32 @@ function AIForm({
   const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const send = (body: object, done: string) =>
     act(async () => update(await api<Config>("/admin/config", body)), done);
+  const limitLine = (k: keyof typeof limits, label: string) => {
+    if (saved[k] === undefined) return null;
+    const bad = parseLimit(limits[k]) === undefined;
+    return (
+      <div className="line">
+        <span>
+          {pick("输出上限", "Output limit")}
+          <small role="status">
+            {bad
+              ? pick("请输入正整数", "Enter a whole number above 0")
+              : pick("单位 token", "In tokens")}
+          </small>
+        </span>
+        <input
+          className="field"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label={label}
+          aria-invalid={bad || undefined}
+          placeholder={pick("API 默认", "API default")}
+          value={limits[k]}
+          onChange={(e) => setLimits({ ...limits, [k]: e.target.value })}
+        />
+      </div>
+    );
+  };
   const keyLine = (k: "todayKey" | "chatKey", isSet: boolean) => (
     <div className="line key">
       <label>
@@ -830,6 +874,7 @@ function AIForm({
       className="ai-form"
       onSubmit={(e) => {
         e.preventDefault();
+        if (badLimit) return;
         void send(changed, pick("已保存", "Saved"));
       }}
     >
@@ -906,6 +951,10 @@ function AIForm({
             onChange={(e) => patch({ todayModel: e.target.value.trim() })}
           />
         </div>
+        {limitLine(
+          "todayMaxTokens",
+          pick("简报输出上限", "Brief output limit"),
+        )}
         {keyLine("todayKey", f.todayKeySet)}
       </Group>
       <Group title={pick("对话", "Chat")}>
@@ -921,6 +970,7 @@ function AIForm({
             onChange={(e) => patch({ chatModel: e.target.value.trim() })}
           />
         </div>
+        {limitLine("chatMaxTokens", pick("对话输出上限", "Chat output limit"))}
         {keyLine("chatKey", f.chatKeySet)}
       </Group>
       <Group>
@@ -932,19 +982,20 @@ function AIForm({
           <small>{pick("在服务器上修改", "Changed on the server")}</small>
         </div>
       </Group>
-      {Object.keys(changed).length > 0 && (
+      {(Object.keys(changed).length > 0 || badLimit) && (
         <div className="save-bar panel">
           <button
             type="button"
             className="subtle"
             onClick={() => {
               set(saved);
+              setLimits(typedLimits);
               setKeys({ todayKey: "", chatKey: "" });
             }}
           >
             {pick("还原", "Reset")}
           </button>
-          <button className="primary" disabled={busy}>
+          <button className="primary" disabled={busy || badLimit}>
             {pick("保存", "Save")}
           </button>
         </div>

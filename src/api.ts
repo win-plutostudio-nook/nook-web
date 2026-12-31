@@ -28,6 +28,9 @@ export type Config = {
   modules: string[];
   todayModel: string;
   chatModel: string;
+  /** Null leaves it to the API; an older server sends neither. */
+  todayMaxTokens?: number | null;
+  chatMaxTokens?: number | null;
   todayKeySet: boolean;
   chatKeySet: boolean;
   provider: string;

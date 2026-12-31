@@ -30,7 +30,9 @@ let invites: Set<string>,
   brief: any,
   down: boolean,
   calls: string[],
+  configs: any[],
   chatFails: boolean,
+  why: object | undefined,
   slow: number,
   refuse: number;
 function reset() {
@@ -42,7 +44,9 @@ function reset() {
   invites = new Set();
   audit = [];
   calls = [];
+  configs = [];
   down = chatFails = false;
+  why = undefined;
   slow = refuse = 0;
   brief = { text: "", at: 0 };
   config = {
@@ -53,6 +57,8 @@ function reset() {
     modules: ["daily", "tasks", "schedule"],
     todayModel: "test-model",
     chatModel: "test-model",
+    todayMaxTokens: null,
+    chatMaxTokens: null,
     todayKey: "",
     chatKey: "",
     provider: "https://ai.example/v1",
@@ -70,6 +76,8 @@ class Fail extends Error {
     super(message);
   }
 }
+const providerFailure = () =>
+  new Fail(502, "AI provider request failed", why ?? {});
 const log = (event: string, device: string) =>
   audit.unshift({ at: Date.now(), event, device });
 const shown = () => {
@@ -122,7 +130,11 @@ createServer(async (req, res) => {
     if (path === "/test/down") down = body.down;
     if (path === "/test/slow") slow = body.ms;
     if (path === "/test/refuse") refuse = body.status;
-    if (path === "/test/chat") chatFails = body.fails;
+    if (path === "/test/chat") ((chatFails = body.fails), (why = body.why));
+    if (path === "/test/config")
+      for (const [k, v] of Object.entries(body))
+        if (v === "absent") delete config[k];
+        else config[k] = v;
     if (path === "/test/approve")
       for (const r of requests.values()) r.role = body.role;
     if (path === "/test/device") {
@@ -145,6 +157,7 @@ createServer(async (req, res) => {
       rows: [...rows.values()],
       calls,
       config,
+      configs,
       requests: [...requests.values()],
       devices: [...devices.values()],
     });
@@ -254,6 +267,7 @@ createServer(async (req, res) => {
       });
     }
     if (path === "/today") {
+      if (post && chatFails) throw providerFailure();
       if (post)
         brief = {
           text: "先收尾首页文案，再处理昨天到期的滤芯。\n14:00 与印刷厂通话。",
@@ -263,7 +277,7 @@ createServer(async (req, res) => {
     }
     if (path === "/chat") {
       await new Promise((r) => setTimeout(r, 300));
-      if (chatFails) throw new Fail(502, "AI provider request failed");
+      if (chatFails) throw providerFailure();
       return send(200, {
         text:
           `**${body.messages.length}** ` +
@@ -314,7 +328,18 @@ createServer(async (req, res) => {
     if (path === "/admin/backup")
       return (log("backup", me.id), send(200, { ok: true }));
     if (path === "/admin/config") {
-      if (post) Object.assign(config, body);
+      if (post) {
+        for (const [k, v] of Object.entries(body))
+          if (
+            !(k in config) ||
+            (k.endsWith("MaxTokens") &&
+              v !== null &&
+              !(Number.isSafeInteger(v) && (v as number) > 0))
+          )
+            throw new Fail(400, "Invalid " + k);
+        configs.push(body);
+        Object.assign(config, body);
+      }
       return send(200, shown());
     }
     throw new Fail(404, "not found");

@@ -8,7 +8,7 @@ import {
 } from "react";
 import { X } from "lucide-react";
 import { pick } from "./i18n";
-import { push, settle, sheets } from "./nav";
+import { dismiss, leave, opened } from "./nav";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -123,6 +123,7 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [asking, ask] = useState(false);
+  const own = useRef<Parameters<typeof opened>[0]>(undefined);
   const state = useRef({ onClose, dirty, sure: false });
   state.current = { ...state.current, onClose, dirty };
   useEffect(() => {
@@ -139,16 +140,10 @@ export function Sheet({
         return true;
       },
     };
-    sheets.push(entry);
-    push();
-    return () => {
-      const i = sheets.indexOf(entry);
-      if (i < 0) return;
-      sheets.splice(i, 1);
-      settle();
-    };
+    own.current = entry;
+    return opened(entry);
   }, []);
-  const close = () => history.back();
+  const close = () => own.current && dismiss(own.current);
   const pull = useRef<number>(undefined);
   function drop(y: number) {
     if (pull.current === undefined) return;
@@ -242,11 +237,7 @@ export function Sheet({
   );
 }
 /** Leave the sheet a control sits in, after saving. */
-export const useLeave = () => () => {
-  const top = sheets.at(-1);
-  if (top) top.guard = () => false;
-  history.back();
-};
+export const useLeave = () => leave;
 
 /** Asks by changing its own words; a second press goes through. */
 export function Sure({

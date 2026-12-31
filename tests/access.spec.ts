@@ -291,3 +291,113 @@ test("model settings save only what changed and never show a key", async ({
   await page.getByRole("button", { name: "Back up now" }).click();
   await expect(page.locator(".log")).toContainText("Backed up");
 });
+
+test("output limits: blank is the API default, and only a change is sent", async ({
+  page,
+  server,
+  signIn,
+}) => {
+  await signIn();
+  await server.tell("config", { chatMaxTokens: 8192 });
+  await page.goto("/#/settings/ai");
+  const brief = page.getByLabel("Brief output limit");
+  const chat = page.getByLabel("Chat output limit");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await expect(brief).toHaveValue("");
+  await expect(brief).toHaveAttribute("placeholder", "API default");
+  await expect(chat).toHaveValue("8192");
+  for (const [field, text] of [
+    [brief, "4096"],
+    [chat, ""],
+    // No cap of our own: the largest whole number JSON carries exactly is fine.
+    [chat, String(Number.MAX_SAFE_INTEGER)],
+  ] as const) {
+    await field.fill(text);
+    await save.click();
+    await expect(save).toHaveCount(0);
+    await expect(field).toHaveValue(text);
+  }
+  // Back to what is saved is no change.
+  await brief.fill("1");
+  await expect(save).toBeVisible();
+  await brief.fill("4096");
+  await expect(save).toHaveCount(0);
+  expect((await server.tell("state")).configs).toEqual([
+    { todayMaxTokens: 4096 },
+    { chatMaxTokens: null },
+    { chatMaxTokens: Number.MAX_SAFE_INTEGER },
+  ]);
+});
+
+test("an output limit that is no whole number above 0 cannot be saved", async ({
+  page,
+  server,
+  signIn,
+}) => {
+  await signIn();
+  await page.goto("/#/settings/ai");
+  const chat = page.getByLabel("Chat output limit");
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  await page.getByLabel("Brief model").fill("new-model");
+  for (const bad of ["0", "-5", "1.5", "1e3", "many", "9007199254740992"]) {
+    await chat.fill(bad);
+    await expect(chat).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByText("Enter a whole number above 0")).toBeVisible();
+    await expect(save, bad).toBeDisabled();
+    await chat.press("Enter");
+  }
+  expect((await server.tell("state")).configs).toEqual([]);
+  await page.getByRole("button", { name: "Reset" }).click();
+  await expect(chat).toHaveValue("");
+  await expect(save).toHaveCount(0);
+});
+
+test("a server without output limits shows none and is sent none", async ({
+  page,
+  server,
+  signIn,
+}) => {
+  await signIn();
+  await server.tell("config", {
+    todayMaxTokens: "absent",
+    chatMaxTokens: "absent",
+  });
+  await page.goto("/#/settings/ai");
+  await page.getByLabel("Brief model").fill("new-model");
+  await expect(page.getByText("Output limit")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+  expect((await server.tell("state")).configs).toEqual([
+    { todayModel: "new-model" },
+  ]);
+});
+
+for (const [language, button, told] of [
+  ["en", "Refresh brief", "The AI hit its length limit before finishing"],
+  ["zh", "重新生成", "AI 的回答超出长度上限，没有写完"],
+] as const)
+  test(`a brief cut short says so and keeps the old one, ${language}`, async ({
+    page,
+    server,
+    signIn,
+  }) => {
+    await signIn();
+    await server.tell("brief", { text: "Call the printer.", at: Date.now() });
+    await server.tell("chat", {
+      fails: true,
+      why: { aiReason: "output_limit", detail: "sk-secret upstream text" },
+    });
+    await page.goto("/icon.svg");
+    await page.evaluate(
+      (language) =>
+        localStorage.setItem("nook:prefs", JSON.stringify({ language })),
+      language,
+    );
+    await page.goto("/");
+    await expect(page.getByText("Call the printer.")).toBeVisible();
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.getByText(told)).toBeVisible();
+    await expect(page.getByText("Call the printer.")).toBeVisible();
+    await expect(page.getByRole("button", { name: button })).toBeEnabled();
+    expect(await page.content()).not.toContain("sk-secret");
+  });

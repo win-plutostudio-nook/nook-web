@@ -778,7 +778,9 @@ dialog::backdrop {
 [data-theme="dark"] dialog::backdrop {
   background: #0c0a0b90;
 }
+/* A second tap while it leaves is not for it. */
 dialog[data-leaving] {
+  pointer-events: none;
   transform: translateY(100%) !important;
   transition: transform 0.17s ease-in;
 }

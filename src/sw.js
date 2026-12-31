@@ -2,14 +2,18 @@
 const files = self.__FILES__;
 const cacheName = "nook-" + self.__VERSION__;
 const fonts = "nook-fonts";
+const slices = self.__FONTS__;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches
-      .open(cacheName)
-      .then((c) =>
-        c.addAll(files.map((f) => new Request(f, { cache: "no-cache" }))),
-      ),
+    Promise.all([
+      caches
+        .open(cacheName)
+        .then((c) => Promise.all(files.map((f) => add(c, f)))),
+      // The page fetched this one before there was a worker to keep it. The
+      // Chinese slices are many, and come later.
+      font(new Request("/fonts/Excalifont.woff2")),
+    ]),
   );
 });
 self.addEventListener("activate", (e) => {
@@ -25,11 +29,17 @@ self.addEventListener("activate", (e) => {
             .map((k) => caches.delete(k)),
         ),
       )
+      .then(async () => {
+        const cache = await caches.open(fonts);
+        for (const r of await cache.keys())
+          if (!slices.includes(new URL(r.url).pathname)) await cache.delete(r);
+      })
       .then(() => self.clients.claim()),
   );
 });
 self.addEventListener("message", (e) => {
   if (e.data === "activate") self.skipWaiting();
+  if (e.data === "fonts") e.waitUntil(allFonts());
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
@@ -54,6 +64,23 @@ self.addEventListener("fetch", (e) => {
         .then((r) => r || fetch(e.request)),
     );
 });
+/** A file named after its content never changes: use any copy there is. */
+async function add(cache, file) {
+  const fixed = file.startsWith("/assets/");
+  const had = fixed && (await caches.match(file));
+  const res =
+    had || (await fetch(file, { cache: fixed ? "default" : "no-cache" }));
+  if (!res.ok) throw new Error(file);
+  await cache.put(file, res);
+}
+/** The rest of the handwriting, one slice at a time, for when it is offline. */
+async function allFonts() {
+  try {
+    for (const f of slices) await font(new Request(f));
+  } catch {
+    // Offline again. The next visit carries on.
+  }
+}
 async function font(request) {
   const cache = await caches.open(fonts);
   const saved = await cache.match(request);

@@ -107,22 +107,71 @@ function turn() {
   epoch = crypto.randomUUID();
   localStorage.setItem(epochKey, epoch);
 }
-const guarded: typeof api = (path, body, opts) => {
+const ours = () => {
   if (localStorage.getItem(epochKey) !== epoch)
-    return Promise.reject(new ApiError(0, "another device"));
+    throw new ApiError(0, "another device");
+};
+const guarded: typeof api = async (path, body, opts) => {
+  ours();
+  // Opened offline: nothing is sent or fetched until the server has said who
+  // this is.
+  if (!confirmed) {
+    await confirm();
+    ours();
+  }
   return api(path, body, opts);
 };
+let confirmed = false;
+let asking: Promise<void> | undefined;
+function confirm() {
+  return (asking ??= ask().finally(() => (asking = undefined)));
+}
+async function ask() {
+  const before = epoch;
+  const mine = run;
+  let session: Session;
+  try {
+    session = await api<Session>("/session", undefined, { timeout: 30000 });
+  } catch (e) {
+    if (
+      e instanceof ApiError &&
+      e.status === 401 &&
+      before === epoch &&
+      mine === run
+    )
+      await out();
+    throw e;
+  }
+  // Someone signed in or out meanwhile; that has its own answer.
+  if (before !== epoch || mine !== run) throw new ApiError(0, "another device");
+  await enter(session);
+}
 window.addEventListener("storage", (e) => {
   if (e.key !== epochKey) return;
   epoch = e.newValue;
+  confirmed = false;
   locked = !!readLock();
   if (state.at === "out")
     // Someone may be halfway through pairing here; only leave for a session.
-    void api<Session>("/session").then(enter, () => {});
+    void api<Session>("/session").then(
+      (s) => enter(s),
+      () => {},
+    );
   else void boot();
 });
 
-async function enter(session: Session) {
+// One at a time, so two answers never open the same store twice.
+let turnstile: Promise<unknown> = Promise.resolve();
+function inTurn(work: () => Promise<void>) {
+  const next = turnstile.then(work);
+  turnstile = next.catch(() => {});
+  return next;
+}
+const enter = (session: Session, answered = true) =>
+  inTurn(() => admit(session, answered));
+const out = () => inTurn(leave);
+async function admit(session: Session, answered: boolean) {
+  confirmed = answered;
   if (state.at === "in") {
     if (state.session.id === session.id) return refresh(session);
     await state.engine.stop();
@@ -163,7 +212,7 @@ function refresh(session: Session) {
   if (JSON.stringify(state.session) !== JSON.stringify(session))
     show({ ...state, session });
 }
-async function out() {
+async function leave() {
   if (state.at === "out") return;
   const engine = state.at === "in" ? state.engine : undefined;
   if (engine) turn();
@@ -177,17 +226,64 @@ async function out() {
 }
 onSignedOut(() => void out());
 
-export async function boot() {
-  if (state.at !== "boot" && state.at !== "in") show({ at: "boot" });
+/** This device's last session, for when the server cannot be asked. */
+function remembered() {
+  const saved = json<Session>(savedKey);
+  return saved && saved.expires > Date.now() ? saved : undefined;
+}
+/**
+ * Online, nothing stored here is shown until the server has said who this is.
+ * Offline, a session that has not expired opens at once.
+ */
+export async function start() {
+  const early = window as { nookSession?: Promise<Response> };
+  const sent = early.nookSession;
+  delete early.nookSession;
+  const saved = !navigator.onLine && remembered();
+  if (!saved) return boot(false, sent);
+  const mine = run;
+  await enter(saved, false).catch(() => {
+    if (mine === run) return boot();
+  });
+}
+let run = 0;
+/** quiet: leave what is on screen until there is an answer. */
+export async function boot(quiet = false, sent?: Promise<Response>) {
+  const mine = ++run;
+  if (!quiet && state.at !== "boot" && state.at !== "in") show({ at: "boot" });
   try {
-    await enter(await api<Session>("/session", undefined, { timeout: 6000 }));
+    const session = await api<Session>("/session", undefined, {
+      // With nothing here to fall back on, a slow answer is worth the wait.
+      timeout: remembered() ? 6000 : 20000,
+      sent,
+    });
+    if (mine === run) await enter(session);
   } catch (e) {
+    if (mine !== run) return;
     if (e instanceof ApiError && e.status === 401) return out();
     if (state.at === "in") return;
-    const saved = json<Session>(savedKey);
-    if (away(e) && saved && saved.expires > Date.now()) return enter(saved);
+    const saved = remembered();
+    if (away(e) && saved) return enter(saved, false);
     show({ at: "away" });
   }
+}
+/** Once the first screen and its data are in, or it is clear they are not. */
+export async function settled() {
+  await new Promise<void>((resolve) => {
+    const check = () => {
+      if (state.at === "boot") return;
+      subs.delete(check);
+      resolve();
+    };
+    subs.add(check);
+    check();
+  });
+  if (state.at === "in")
+    await Promise.race([
+      state.engine.sync(),
+      new Promise((resolve) => setTimeout(resolve, 20000)),
+    ]);
+  return state.at === "in" && !state.session.temporary;
 }
 /** Signed in by pairing or passkey: whoever did that may also unlock. */
 export async function admitted() {

@@ -4,10 +4,12 @@ import { randomUUID } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
+import { createGzip } from "node:zlib";
 import { seed } from "./seed";
 
 const port = Number(process.argv[2] ?? 1431);
-const dist = new URL("../dist/", import.meta.url).pathname;
+const dist =
+  process.env.NOOK_DIST ?? new URL("../dist/", import.meta.url).pathname;
 type Dev = {
   id: string;
   name: string;
@@ -28,7 +30,9 @@ let invites: Set<string>,
   brief: any,
   down: boolean,
   calls: string[],
-  chatFails: boolean;
+  chatFails: boolean,
+  slow: number,
+  refuse: number;
 function reset() {
   workspace = randomUUID();
   cursor = 0;
@@ -39,6 +43,7 @@ function reset() {
   audit = [];
   calls = [];
   down = chatFails = false;
+  slow = refuse = 0;
   brief = { text: "", at: 0 };
   config = {
     todayEnabled: false,
@@ -93,6 +98,10 @@ createServer(async (req, res) => {
       "Content-Type",
       mime[extname(file)] ?? "application/octet-stream",
     );
+    if (/\.(html|js|css|svg)$/.test(file)) {
+      res.setHeader("Content-Encoding", "gzip");
+      return void createReadStream(file).pipe(createGzip()).pipe(res);
+    }
     return void createReadStream(file).pipe(res);
   }
   let raw = "";
@@ -111,6 +120,8 @@ createServer(async (req, res) => {
     if (path === "/test/put") put(body.kind, body.value, body.id);
     if (path === "/test/brief") ((brief = body), (config.todayEnabled = true));
     if (path === "/test/down") down = body.down;
+    if (path === "/test/slow") slow = body.ms;
+    if (path === "/test/refuse") refuse = body.status;
     if (path === "/test/chat") chatFails = body.fails;
     if (path === "/test/approve")
       for (const r of requests.values()) r.role = body.role;
@@ -139,6 +150,8 @@ createServer(async (req, res) => {
     });
   }
   if (down) return void req.socket.destroy();
+  if (slow) await new Promise((r) => setTimeout(r, slow));
+  if (refuse) return send(refuse, { error: "refused" });
   const post = req.method === "POST";
   calls.push(`${req.method} ${path}${url.search}`);
   const sid = /session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];

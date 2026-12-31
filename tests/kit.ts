@@ -15,7 +15,11 @@ export const test = base.extend<
         ["--import", "tsx", "tests/mock.ts", String(port)],
         { stdio: ["ignore", "pipe", "inherit"] },
       );
-      await once(child.stdout!, "data");
+      const started = await Promise.race([
+        once(child.stdout!, "data").then(() => true),
+        once(child, "exit").then(() => false),
+      ]);
+      if (!started) throw new Error(`No mock server on port ${port}`);
       await use(`http://localhost:${port}`);
       child.kill();
     },

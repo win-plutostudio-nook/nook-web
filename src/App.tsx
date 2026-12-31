@@ -16,7 +16,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -37,29 +36,69 @@ import { Away, Locked, Logo, Pair } from "./Gate";
 import { pick } from "./i18n";
 import { readLock } from "./lock";
 import { localDay } from "./model";
-import { go, useRoute, type Page } from "./nav";
+import { currentPage, go, useRoute, type Page } from "./nav";
 import { applyPrefs, onNight, readPrefs, savePrefs, type Prefs } from "./prefs";
 import { lock, recheck, useSession, type State } from "./session";
 import { Marker, Sheet } from "./ui";
 import { applyUpdate, useUpdate } from "./update";
-import Kanban from "./pages/Kanban";
+import { late } from "./late";
 import Today from "./pages/Today";
 
-const Notes = lazy(() => import("./pages/Notes"));
-const Calendar = lazy(() => import("./pages/Schedule"));
-const EventSheet = lazy(() =>
-  import("./pages/Schedule").then((m) => ({ default: m.EventSheet })),
+const schedule = () => import("./pages/Schedule");
+const loans = () => import("./pages/Loans");
+const Kanban = late(
+  () => import("./pages/Kanban"),
+  (m) => m.default,
 );
-const Loans = lazy(() => import("./pages/Loans"));
-const LoanSheet = lazy(() =>
-  import("./pages/Loans").then((m) => ({ default: m.LoanSheet })),
+const Notes = late(
+  () => import("./pages/Notes"),
+  (m) => m.default,
 );
-const TaskSheet = lazy(() => import("./pages/TaskSheet"));
-const Boards = lazy(() => import("./pages/Boards"));
-const ChatPage = lazy(() => import("./pages/Chat"));
-const Trash = lazy(() => import("./pages/Trash"));
-const Settings = lazy(() => import("./pages/Settings"));
-const Search = lazy(() => import("./Search"));
+const Calendar = late(schedule, (m) => m.default);
+const EventSheet = late(schedule, (m) => m.EventSheet);
+const Loans = late(loans, (m) => m.default);
+const LoanSheet = late(loans, (m) => m.LoanSheet);
+const TaskSheet = late(
+  () => import("./pages/TaskSheet"),
+  (m) => m.default,
+);
+const Boards = late(
+  () => import("./pages/Boards"),
+  (m) => m.default,
+);
+const ChatPage = late(
+  () => import("./pages/Chat"),
+  (m) => m.default,
+);
+const Trash = late(
+  () => import("./pages/Trash"),
+  (m) => m.default,
+);
+const Settings = late(
+  () => import("./pages/Settings"),
+  (m) => m.default,
+);
+const Search = late(
+  () => import("./Search"),
+  (m) => m.default,
+);
+const code: Partial<Record<Page, { load: () => void }>> = {
+  kanban: Kanban,
+  calendar: Calendar,
+  loans: Loans,
+  notes: Notes,
+  boards: Boards,
+  ai: ChatPage,
+  trash: Trash,
+  settings: Settings,
+};
+// Fetched alongside the session check instead of after it.
+code[currentPage()]?.load();
+/** The other pages, so that opening one does not wait for the network. */
+export function warm() {
+  for (const page of Object.values(code)) page.load();
+  for (const sheet of [TaskSheet, EventSheet, LoanSheet, Search]) sheet.load();
+}
 
 const places: Record<Page, [LucideIcon, string, string]> = {
   today: [Sun, "今日", "Today"],
@@ -225,6 +264,7 @@ function Workspace({
     open: setOverlay,
     toast,
   };
+  const waiting = useFirstSync(engine);
   const close = () => setOverlay((o) => (o === overlay ? undefined : o));
   const { page, id } = route;
   return (
@@ -232,15 +272,17 @@ function Workspace({
       <div className="app">
         <Rail page={page} />
         <main key={page} className="view">
-          <Suspense fallback={null}>
-            {page === "today" && <Today />}
-            {page === "kanban" && <Kanban id={id} />}
-            {page === "calendar" && <Calendar id={id} />}
-            {page === "loans" && <Loans />}
-            {page === "notes" && <Notes id={id} />}
-            {page === "boards" && <Boards id={id} />}
-            {page === "ai" && <ChatPage id={id} />}
-            {page === "trash" && <Trash />}
+          <Suspense fallback={<Loading />}>
+            {/* An empty list here would claim there is nothing to do. */}
+            {waiting && page !== "settings" && <Loading />}
+            {!waiting && page === "today" && <Today />}
+            {!waiting && page === "kanban" && <Kanban id={id} />}
+            {!waiting && page === "calendar" && <Calendar id={id} />}
+            {!waiting && page === "loans" && <Loans />}
+            {!waiting && page === "notes" && <Notes id={id} />}
+            {!waiting && page === "boards" && <Boards id={id} />}
+            {!waiting && page === "ai" && <ChatPage id={id} />}
+            {!waiting && page === "trash" && <Trash />}
             {page === "settings" && <Settings id={id} />}
           </Suspense>
         </main>
@@ -278,6 +320,44 @@ function Workspace({
         <UpdateBar />
       </div>
     </AppContext.Provider>
+  );
+}
+/** True until the first answer on a device that has nothing stored yet. */
+function useFirstSync(engine: Context["engine"]) {
+  const pending = useSyncExternalStore(
+    engine.subscribe,
+    () =>
+      !engine.status.at &&
+      !engine.waiting &&
+      ["idle", "syncing"].includes(engine.status.state),
+  );
+  // Once shown, a page stays: a later attempt must not take a form away.
+  const [shown, show] = useState(!pending);
+  useEffect(() => {
+    if (!pending) show(true);
+  }, [pending]);
+  return pending && !shown;
+}
+function Loading() {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setLong(true), 12000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div
+      className="loading"
+      role="status"
+      aria-label={pick("正在加载", "Loading")}
+    >
+      <Logo words={false} />
+      {long && (
+        <button className="subtle" onClick={() => location.reload()}>
+          <RefreshCw size={15} />
+          {pick("重新加载", "Reload")}
+        </button>
+      )}
+    </div>
   );
 }
 /** In the top layer, so it is never hidden behind an open sheet. */

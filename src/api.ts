@@ -61,28 +61,43 @@ export const onSignedOut = (fn: () => void) => void (signedOut = fn);
 export async function api<T>(
   path: string,
   body?: object,
-  opts: { signal?: AbortSignal; timeout?: number } = {},
+  opts: {
+    signal?: AbortSignal;
+    timeout?: number;
+    sent?: Promise<Response>;
+  } = {},
 ): Promise<T> {
   const limit = AbortSignal.timeout(opts.timeout ?? 60000);
   let res: Response;
   let data: unknown;
   try {
-    res = await fetch("/api/v1" + path, {
-      method: body ? "POST" : "GET",
-      headers: body
-        ? { "Content-Type": "application/json", "X-Nook": "1" }
-        : { "X-Nook": "1" },
-      body: body && JSON.stringify(body),
-      credentials: "same-origin",
-      cache: "no-store",
-      redirect: "error",
-      referrerPolicy: "no-referrer",
-      signal: opts.signal ? AbortSignal.any([opts.signal, limit]) : limit,
-    });
-    data = await res.json().catch((e) => {
-      if (opts.signal?.aborted || limit.aborted) throw e;
-      return undefined;
-    });
+    const sent =
+      opts.sent ??
+      fetch("/api/v1" + path, {
+        method: body ? "POST" : "GET",
+        headers: body
+          ? { "Content-Type": "application/json", "X-Nook": "1" }
+          : { "X-Nook": "1" },
+        body: body && JSON.stringify(body),
+        credentials: "same-origin",
+        cache: "no-store",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+        signal: opts.signal ? AbortSignal.any([opts.signal, limit]) : limit,
+      });
+    // One that was sent earlier does not know this limit.
+    const late = new Promise<never>((_, reject) =>
+      limit.addEventListener("abort", () => reject(limit.reason)),
+    );
+    late.catch(() => {});
+    res = await Promise.race([sent, late]);
+    data = await Promise.race([
+      res.json().catch((e) => {
+        if (opts.signal?.aborted || limit.aborted) throw e;
+        return undefined;
+      }),
+      late,
+    ]);
   } catch (e) {
     if (opts.signal?.aborted) throw e;
     throw new ApiError(0, "offline");

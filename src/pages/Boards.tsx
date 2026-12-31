@@ -63,18 +63,17 @@ function frame(items: Shape[]) {
   };
 }
 function useFont() {
-  const [ready, setReady] = useState(false);
+  const [loaded, count] = useState(0);
   useEffect(() => {
-    let on = true;
-    document.fonts.load("24px " + handwriting, "N间").then(
-      () => on && setReady(true),
-      () => {},
-    );
-    return () => void (on = false);
+    // Characters arrive in slices, as the board turns out to need them.
+    const more = () => count((n) => n + 1);
+    document.fonts.addEventListener("loadingdone", more);
+    document.fonts.load("24px " + handwriting, "N间").then(more, () => {});
+    return () => document.fonts.removeEventListener("loadingdone", more);
   }, []);
-  return ready;
+  return loaded;
 }
-function Marks({ items, font }: { items: Shape[]; font: boolean }) {
+function Marks({ items, font }: { items: Shape[]; font: number }) {
   const { now } = useApp();
   const tasks = useRows<Task>("tasks");
   const notes = useRows<Note>("notes");

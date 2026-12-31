@@ -1,6 +1,5 @@
 import { Copy, Fingerprint, LogOut, QrCode, RefreshCw } from "lucide-react";
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -12,6 +11,7 @@ import { useApp, useVersion } from "../app";
 import type { Clash } from "../engine";
 import { say } from "../errors";
 import { count, pick, type Language } from "../i18n";
+import { late } from "../late";
 import { clearLock, readLock, setLock, setMinutes } from "../lock";
 import { localDay, monthDay, time } from "../model";
 import { go } from "../nav";
@@ -20,7 +20,10 @@ import type { Prefs } from "../prefs";
 import { nameOf, typeOf } from "../rows";
 import { lock, signOut } from "../session";
 import { Choice, Countdown, Quiet, Sure, Switch, Tabs } from "../ui";
-const Qr = lazy(() => import("../Qr"));
+const Qr = late(
+  () => import("../Qr"),
+  (m) => m.default,
+);
 
 type Section = "device" | "sync" | "devices" | "ai" | "activity";
 export const roleName = (r: Role) =>

@@ -15,7 +15,20 @@
     <title>Nook</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- After the tags in the head: browsers do not look ahead past a CSP. -->
+    <script src="/early.js"></script>
+    <div id="root">
+      <!-- What App shows while starting, painted before any code arrives. -->
+      <div class="gate" aria-busy="true">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 29V15L15 3H30Q33 3 33 6V21L21 33H6Q3 33 3 29Z" />
+            <path d="M21 33V24Q21 21 24 21H33" />
+          </svg>
+          <span>Nook</span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError, away, type Session } from "./api";
 import { say } from "./errors";
 import { count, pick } from "./i18n";
+import { pause } from "./late";
 import { tryPin } from "./lock";
 import { dismissed, loginPasskey, passkeys } from "./passkeys";
 import {
@@ -301,9 +302,15 @@ function Waiting({
 
 export function Away() {
   useEffect(() => {
-    const again = () => void boot();
-    window.addEventListener("online", again);
-    return () => window.removeEventListener("online", again);
+    let live = true;
+    void (async () => {
+      // One attempt at a time: on a slow line, starting over never finishes.
+      for (let wait = 2000; live; wait = Math.min(30000, wait * 2)) {
+        await pause(wait);
+        if (live) await boot(true);
+      }
+    })();
+    return () => void (live = false);
   }, []);
   return (
     <main className="gate">

@@ -3,14 +3,6 @@
   src: url(/fonts/Excalifont.woff2) format("woff2");
   font-display: swap;
 }
-/* Only fetched once there is Chinese to write. */
-@font-face {
-  font-family: Xiaolai;
-  src: url(/fonts/NookHand.woff2) format("woff2");
-  font-display: swap;
-  unicode-range:
-    U+2000-206F, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
-}
 :root {
   --font-system:
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
@@ -2389,6 +2381,37 @@ dialog[data-leaving]::backdrop {
   gap: 22px;
   padding: max(20px, env(safe-area-inset-top)) 18px
     max(20px, env(safe-area-inset-bottom));
+}
+.md.plain {
+  white-space: pre-wrap;
+}
+/* Appears only when the wait is long enough to notice. */
+.loading {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  color: var(--muted);
+  animation: noticed 0.3s 0.4s both;
+}
+.gate[aria-busy="true"] .brand svg,
+.loading svg {
+  animation: breathe 1.6s 1s ease-in-out infinite alternate;
+}
+.loading svg {
+  width: 30px;
+  height: 30px;
+}
+@keyframes noticed {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  to {
+    opacity: 0.35;
+  }
 }
 .gate .brand {
   font-size: 27px;

@@ -25,6 +25,7 @@ window.addEventListener("hashchange", () => {
   route = parse();
   subs.forEach((f) => f());
 });
+export const currentPage = () => route.page;
 export const useRoute = () =>
   useSyncExternalStore(
     (f) => {

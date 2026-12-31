@@ -7,7 +7,9 @@ self.addEventListener("install", (e) => {
   e.waitUntil(
     caches
       .open(cacheName)
-      .then((c) => c.addAll(files.map((f) => new Request(f, { cache: "no-cache" })))),
+      .then((c) =>
+        c.addAll(files.map((f) => new Request(f, { cache: "no-cache" }))),
+      ),
   );
 });
 self.addEventListener("activate", (e) => {
@@ -17,7 +19,9 @@ self.addEventListener("activate", (e) => {
       .then((all) =>
         Promise.all(
           all
-            .filter((k) => k.startsWith("nook-") && k !== cacheName && k !== fonts)
+            .filter(
+              (k) => k.startsWith("nook-") && k !== cacheName && k !== fonts,
+            )
             .map((k) => caches.delete(k)),
         ),
       )
@@ -29,11 +33,26 @@ self.addEventListener("message", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (
+    e.request.method !== "GET" ||
+    url.origin !== location.origin ||
+    url.pathname.startsWith("/api/")
+  )
+    return;
   if (url.pathname.startsWith("/fonts/")) return e.respondWith(font(e.request));
   // Whatever was asked for, a page is the app.
-  if (e.request.mode === "navigate") return e.respondWith(caches.match("/index.html", { cacheName }).then((r) => r || fetch(e.request)));
-  if (files.includes(url.pathname)) e.respondWith(caches.match(url.pathname, { cacheName }).then((r) => r || fetch(e.request)));
+  if (e.request.mode === "navigate")
+    return e.respondWith(
+      caches
+        .match("/index.html", { cacheName })
+        .then((r) => r || fetch(e.request)),
+    );
+  if (files.includes(url.pathname))
+    e.respondWith(
+      caches
+        .match(url.pathname, { cacheName })
+        .then((r) => r || fetch(e.request)),
+    );
 });
 async function font(request) {
   const cache = await caches.open(fonts);

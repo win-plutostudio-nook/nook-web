@@ -16,7 +16,14 @@ export default function Search({ close }: { close: () => void }) {
   const hits = useMemo(() => {
     if (!needle) return [];
     const out: (Hit & { rank: number })[] = [];
-    for (const kind of ["tasks", "notes", "schedule", "loans", "boards", "daily"] as const)
+    for (const kind of [
+      "tasks",
+      "notes",
+      "schedule",
+      "loans",
+      "boards",
+      "daily",
+    ] as const)
       for (const row of engine.list<Entity>(kind)) {
         if (row.deleted) continue;
         const name = nameOf(kind, row);
@@ -39,7 +46,11 @@ export default function Search({ close }: { close: () => void }) {
     else if (h.kind === "loans") open({ kind: "loan", id: h.id });
     else if (h.kind === "notes") go("notes", h.id);
     else if (h.kind === "boards") go("boards", h.id);
-    else go(h.day! >= today ? "today" : "calendar", h.day! >= today ? undefined : h.day);
+    else
+      go(
+        h.day! >= today ? "today" : "calendar",
+        h.day! >= today ? undefined : h.day,
+      );
   }
   return (
     <Sheet title={pick("搜索", "Search")} onClose={close}>
@@ -49,7 +60,10 @@ export default function Search({ close }: { close: () => void }) {
           autoFocus
           type="search"
           aria-label={pick("搜索", "Search")}
-          placeholder={pick("任务、随记、日程、还款、白板", "Tasks, notes, events, repayments, boards")}
+          placeholder={pick(
+            "任务、随记、日程、还款、白板",
+            "Tasks, notes, events, repayments, boards",
+          )}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => enter(e) && hits[0] && pickHit(hits[0])}
@@ -62,7 +76,9 @@ export default function Search({ close }: { close: () => void }) {
             <span>{h.name}</span>
           </button>
         ))}
-        {needle && !hits.length && <Quiet>{pick("没有匹配项", "No matches")}</Quiet>}
+        {needle && !hits.length && (
+          <Quiet>{pick("没有匹配项", "No matches")}</Quiet>
+        )}
       </div>
     </Sheet>
   );

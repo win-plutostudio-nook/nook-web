@@ -15,8 +15,24 @@ import {
   CloudOff,
   type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { AppContext, useApp, useVersion, type App as Context, type Overlay } from "./app";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  AppContext,
+  useApp,
+  useVersion,
+  type App as Context,
+  type Overlay,
+} from "./app";
 import { Away, Locked, Logo, Pair } from "./Gate";
 import { pick } from "./i18n";
 import { readLock } from "./lock";
@@ -31,9 +47,13 @@ import Today from "./pages/Today";
 
 const Notes = lazy(() => import("./pages/Notes"));
 const Calendar = lazy(() => import("./pages/Schedule"));
-const EventSheet = lazy(() => import("./pages/Schedule").then((m) => ({ default: m.EventSheet })));
+const EventSheet = lazy(() =>
+  import("./pages/Schedule").then((m) => ({ default: m.EventSheet })),
+);
 const Loans = lazy(() => import("./pages/Loans"));
-const LoanSheet = lazy(() => import("./pages/Loans").then((m) => ({ default: m.LoanSheet })));
+const LoanSheet = lazy(() =>
+  import("./pages/Loans").then((m) => ({ default: m.LoanSheet })),
+);
 const TaskSheet = lazy(() => import("./pages/TaskSheet"));
 const Boards = lazy(() => import("./pages/Boards"));
 const ChatPage = lazy(() => import("./pages/Chat"));
@@ -52,7 +72,15 @@ const places: Record<Page, [LucideIcon, string, string]> = {
   trash: [Trash2, "回收站", "Trash"],
   settings: [Gear, "设置", "Settings"],
 };
-const main: Page[] = ["today", "kanban", "calendar", "loans", "notes", "boards", "ai"];
+const main: Page[] = [
+  "today",
+  "kanban",
+  "calendar",
+  "loans",
+  "notes",
+  "boards",
+  "ai",
+];
 const thumb: Page[] = ["today", "kanban", "calendar", "notes"];
 
 export default function App() {
@@ -73,7 +101,14 @@ export default function App() {
     );
   if (state.at === "away") return <Away />;
   if (state.at === "out") return <Pair left={state.left} />;
-  return <Workspace key={state.session.id} state={state} prefs={prefs} setPrefs={setPrefs} />;
+  return (
+    <Workspace
+      key={state.session.id}
+      state={state}
+      prefs={prefs}
+      setPrefs={setPrefs}
+    />
+  );
 }
 function useOnline() {
   return useSyncExternalStore(
@@ -89,13 +124,25 @@ function useOnline() {
   );
 }
 
-function Workspace({ state, prefs, setPrefs }: { state: Extract<State, { at: "in" }>; prefs: Prefs; setPrefs: (p: Prefs) => void }) {
+function Workspace({
+  state,
+  prefs,
+  setPrefs,
+}: {
+  state: Extract<State, { at: "in" }>;
+  prefs: Prefs;
+  setPrefs: (p: Prefs) => void;
+}) {
   const { engine, session } = state;
   const route = useRoute();
   const online = useOnline();
   const [now, tick] = useState(Date.now());
   const [overlay, setOverlay] = useState<Overlay>();
-  const [note, setNote] = useState<{ text: string; undo?: () => void; key: number }>();
+  const [note, setNote] = useState<{
+    text: string;
+    undo?: () => void;
+    key: number;
+  }>();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     function minute() {
@@ -105,9 +152,13 @@ function Workspace({ state, prefs, setPrefs }: { state: Extract<State, { at: "in
       timer = setTimeout(minute, 60000 - (at % 60000));
     }
     minute();
-    const poll = setInterval(() => document.visibilityState === "visible" && void engine.sync(), 45000);
+    const poll = setInterval(
+      () => document.visibilityState === "visible" && void engine.sync(),
+      45000,
+    );
     function wake() {
-      if (document.visibilityState === "hidden") return void engine.flush().catch(() => {});
+      if (document.visibilityState === "hidden")
+        return void engine.flush().catch(() => {});
       minute();
       recheck();
       engine.wake();
@@ -133,9 +184,15 @@ function Workspace({ state, prefs, setPrefs }: { state: Extract<State, { at: "in
   }, [note]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === "k"
+      ) {
         e.preventDefault();
-        if (!document.querySelector("dialog[open]")) setOverlay({ kind: "search" });
+        if (!document.querySelector("dialog[open]"))
+          setOverlay({ kind: "search" });
       }
     }
     window.addEventListener("keydown", key);
@@ -148,7 +205,11 @@ function Workspace({ state, prefs, setPrefs }: { state: Extract<State, { at: "in
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [engine, session.temporary]);
-  const toast = useCallback((text: string, undo?: () => void) => setNote({ text, undo, key: Math.random() }), []);
+  const toast = useCallback(
+    (text: string, undo?: () => void) =>
+      setNote({ text, undo, key: Math.random() }),
+    [],
+  );
   const app: Context = {
     engine,
     session,
@@ -185,20 +246,50 @@ function Workspace({ state, prefs, setPrefs }: { state: Extract<State, { at: "in
         </main>
         <Dock page={page} />
         <Suspense fallback={null}>
-          {overlay?.kind === "task" && <TaskSheet key={overlay.id} id={overlay.id} close={close} />}
-          {overlay?.kind === "event" && <EventSheet key={overlay.id ?? "new"} id={overlay.id} day={overlay.day} close={close} />}
-          {overlay?.kind === "loan" && <LoanSheet key={overlay.id ?? "new"} id={overlay.id} close={close} />}
+          {overlay?.kind === "task" && (
+            <TaskSheet key={overlay.id} id={overlay.id} close={close} />
+          )}
+          {overlay?.kind === "event" && (
+            <EventSheet
+              key={overlay.id ?? "new"}
+              id={overlay.id}
+              day={overlay.day}
+              close={close}
+            />
+          )}
+          {overlay?.kind === "loan" && (
+            <LoanSheet
+              key={overlay.id ?? "new"}
+              id={overlay.id}
+              close={close}
+            />
+          )}
           {overlay?.kind === "search" && <Search close={close} />}
           {overlay?.kind === "more" && <More page={page} close={close} />}
         </Suspense>
-        {note && <Toast key={note.key} text={note.text} undo={note.undo} close={() => setNote(undefined)} />}
+        {note && (
+          <Toast
+            key={note.key}
+            text={note.text}
+            undo={note.undo}
+            close={() => setNote(undefined)}
+          />
+        )}
         <UpdateBar />
       </div>
     </AppContext.Provider>
   );
 }
 /** In the top layer, so it is never hidden behind an open sheet. */
-function Toast({ text, undo, close }: { text: string; undo?: () => void; close: () => void }) {
+function Toast({
+  text,
+  undo,
+  close,
+}: {
+  text: string;
+  undo?: () => void;
+  close: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     ref.current!.showPopover?.();
@@ -243,11 +334,13 @@ function useIdle() {
     };
     const timer = setInterval(check, 5000);
     const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
-    for (const e of events) window.addEventListener(e, active, { passive: true, capture: true });
+    for (const e of events)
+      window.addEventListener(e, active, { passive: true, capture: true });
     document.addEventListener("visibilitychange", check);
     return () => {
       clearInterval(timer);
-      for (const e of events) window.removeEventListener(e, active, { capture: true });
+      for (const e of events)
+        window.removeEventListener(e, active, { capture: true });
       document.removeEventListener("visibilitychange", check);
     };
   }, []);
@@ -261,9 +354,16 @@ function SyncState() {
   const clashes = engine.clashes.length;
   if (clashes || state === "error" || state === "full")
     return (
-      <button className="sync-state danger" onClick={() => go("settings", "sync")}>
+      <button
+        className="sync-state danger"
+        onClick={() => go("settings", "sync")}
+      >
         <TriangleAlert size={16} />
-        <span>{clashes ? pick(`${clashes} 项需要选择`, `${clashes} to choose`) : pick("同步未完成", "Sync problem")}</span>
+        <span>
+          {clashes
+            ? pick(`${clashes} 项需要选择`, `${clashes} to choose`)
+            : pick("同步未完成", "Sync problem")}
+        </span>
       </button>
     );
   if (state === "offline")
@@ -283,7 +383,12 @@ function Rail({ page }: { page: Page }) {
   const item = (p: Page) => {
     const [Icon, zh, en] = places[p];
     return (
-      <button key={p} aria-current={page === p ? "page" : undefined} title={pick(zh, en)} onClick={() => go(p)}>
+      <button
+        key={p}
+        aria-current={page === p ? "page" : undefined}
+        title={pick(zh, en)}
+        onClick={() => go(p)}
+      >
         <Icon aria-hidden />
         <span>{pick(zh, en)}</span>
       </button>
@@ -294,10 +399,16 @@ function Rail({ page }: { page: Page }) {
       <button className="brand" onClick={() => go("today")} aria-label="Nook">
         <Logo />
       </button>
-      <button className="seek" aria-label={pick("搜索", "Search")} onClick={() => open({ kind: "search" })}>
+      <button
+        className="seek"
+        aria-label={pick("搜索", "Search")}
+        onClick={() => open({ kind: "search" })}
+      >
         <Glass aria-hidden />
         <span>{pick("搜索", "Search")}</span>
-        <kbd aria-hidden>{/Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd aria-hidden>
+          {/Mac/.test(navigator.platform) ? "⌘K" : "Ctrl K"}
+        </kbd>
       </button>
       <nav aria-label={pick("主导航", "Main")}>
         <Marker />
@@ -320,15 +431,26 @@ function Dock({ page }: { page: Page }) {
         {thumb.map((p) => {
           const [Icon, zh, en] = places[p];
           return (
-            <button key={p} aria-current={page === p ? "page" : undefined} onClick={() => go(p)}>
+            <button
+              key={p}
+              aria-current={page === p ? "page" : undefined}
+              onClick={() => go(p)}
+            >
               <Icon size={21} aria-hidden />
               <span>{pick(zh, en)}</span>
             </button>
           );
         })}
-        <button aria-current={thumb.includes(page) ? undefined : "page"} onClick={() => open({ kind: "more" })}>
+        <button
+          aria-current={thumb.includes(page) ? undefined : "page"}
+          onClick={() => open({ kind: "more" })}
+        >
           <Ellipsis size={21} aria-hidden />
-          <span>{thumb.includes(page) ? pick("更多", "More") : pick(places[page][1], places[page][2])}</span>
+          <span>
+            {thumb.includes(page)
+              ? pick("更多", "More")
+              : pick(places[page][1], places[page][2])}
+          </span>
         </button>
       </nav>
     </div>
@@ -346,7 +468,11 @@ function More({ page, close }: { page: Page; close: () => void }) {
         {(["loans", "boards", "ai", "trash", "settings"] as Page[]).map((p) => {
           const [Icon, zh, en] = places[p];
           return (
-            <button key={p} aria-current={p === page ? "page" : undefined} onClick={() => go(p)}>
+            <button
+              key={p}
+              aria-current={p === page ? "page" : undefined}
+              onClick={() => go(p)}
+            >
               <Icon size={23} />
               {pick(zh, en)}
             </button>

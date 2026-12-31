@@ -1,4 +1,12 @@
-import { Archive, CircleCheck, Clock, FileText, Flag, Paperclip, Plus } from "lucide-react";
+import {
+  Archive,
+  CircleCheck,
+  Clock,
+  FileText,
+  Flag,
+  Paperclip,
+  Plus,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useRows } from "../app";
 import { pick } from "../i18n";
@@ -31,15 +39,22 @@ export default function Kanban({ id }: { id?: string }) {
   const strip = useRef<HTMLDivElement>(null);
   const aimed = useRef<Stage>(undefined);
   const columns = useMemo(() => {
-    const out = Object.fromEntries(order.map((s) => [s, [] as Task[]])) as Record<Stage, Task[]>;
-    for (const t of tasks) if (active(t) && t.area === area) out[t.stage]?.push(t);
+    const out = Object.fromEntries(
+      order.map((s) => [s, [] as Task[]]),
+    ) as Record<Stage, Task[]>;
+    for (const t of tasks)
+      if (active(t) && t.area === area) out[t.stage]?.push(t);
     for (const s of order)
       out[s].sort((a, b) =>
-        s === "done" ? (b.done ?? 0) - (a.done ?? 0) : a.priority - b.priority || b.created - a.created,
+        s === "done"
+          ? (b.done ?? 0) - (a.done ?? 0)
+          : a.priority - b.priority || b.created - a.created,
       );
     return out;
   }, [tasks, area]);
-  const pages = () => [...strip.current!.querySelectorAll<HTMLElement>("[data-column]")];
+  const pages = () => [
+    ...strip.current!.querySelectorAll<HTMLElement>("[data-column]"),
+  ];
   // On a phone the columns are pages, and the stage names are where you are.
   useEffect(() => {
     const el = strip.current!;
@@ -77,7 +92,9 @@ export default function Kanban({ id }: { id?: string }) {
         }),
       );
     set(Date.now());
-    toast(pick(`已归档 ${done.length} 项`, `Archived ${done.length}`), () => set());
+    toast(pick(`已归档 ${done.length} 项`, `Archived ${done.length}`), () =>
+      set(),
+    );
   }
   return (
     <div className="page kanban">
@@ -94,7 +111,9 @@ export default function Kanban({ id }: { id?: string }) {
                 role="tab"
                 aria-selected={!away}
                 aria-label={areaName(a)}
-                className={away && drag ? "take" + (over === a ? " over" : "") : ""}
+                className={
+                  away && drag ? "take" + (over === a ? " over" : "") : ""
+                }
                 onClick={() => go("kanban", a, true)}
                 onDragOver={(e) => {
                   if (!drag || !away) return;
@@ -144,7 +163,8 @@ export default function Kanban({ id }: { id?: string }) {
               setOver(s);
             }}
             onDragLeave={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(undefined);
+              if (!e.currentTarget.contains(e.relatedTarget as Node))
+                setOver(undefined);
             }}
             onDrop={(e) => drop(e, (t) => t.stage !== s && move(t, s))}
           >
@@ -165,11 +185,19 @@ export default function Kanban({ id }: { id?: string }) {
             </h2>
             <div className="cards">
               {columns[s].map((t) => (
-                <Card key={t.id} t={t} drag={setDrag} dragging={drag === t.id} />
+                <Card
+                  key={t.id}
+                  t={t}
+                  drag={setDrag}
+                  dragging={drag === t.id}
+                />
               ))}
               {edit && <Adder area={area} stage={s} />}
               {edit && s === "done" && columns.done.length > 0 && (
-                <button className="subtle only-narrow archive-all" onClick={archive}>
+                <button
+                  className="subtle only-narrow archive-all"
+                  onClick={archive}
+                >
                   <Archive size={15} />
                   {pick("归档全部", "Archive all")}
                 </button>
@@ -181,12 +209,25 @@ export default function Kanban({ id }: { id?: string }) {
     </div>
   );
 }
-function Card({ t, drag, dragging }: { t: Task; drag: (id?: string) => void; dragging: boolean }) {
+function Card({
+  t,
+  drag,
+  dragging,
+}: {
+  t: Task;
+  drag: (id?: string) => void;
+  dragging: boolean;
+}) {
   const { open, now, edit } = useApp();
-  const late = !!t.due && !t.done && (t.dateOnly ? t.due < dayStart(now) : t.due < now);
+  const late =
+    !!t.due && !t.done && (t.dateOnly ? t.due < dayStart(now) : t.due < now);
   return (
     <button
-      className={"card" + (t.stage === "done" ? " done" : "") + (dragging ? " lifted" : "")}
+      className={
+        "card" +
+        (t.stage === "done" ? " done" : "") +
+        (dragging ? " lifted" : "")
+      }
       draggable={edit && matchMedia("(pointer: fine)").matches}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
@@ -201,8 +242,15 @@ function Card({ t, drag, dragging }: { t: Task; drag: (id?: string) => void; dra
         <em data-priority={t.priority}>
           <Flag size={13} />P{t.priority}
         </em>
-        {t.body && <FileText size={13} aria-label={pick("有描述", "Has a description")} />}
-        {t.files.length > 0 && <Paperclip size={13} aria-label={pick("有附件", "Has files")} />}
+        {t.body && (
+          <FileText
+            size={13}
+            aria-label={pick("有描述", "Has a description")}
+          />
+        )}
+        {t.files.length > 0 && (
+          <Paperclip size={13} aria-label={pick("有附件", "Has files")} />
+        )}
         {t.done ? (
           <em>
             <CircleCheck size={13} />
@@ -230,7 +278,12 @@ function Adder({ area, stage }: { area: Area; stage: Stage }) {
   }
   if (text === undefined)
     return (
-      <button className="adder" aria-label={label} title={label} onClick={() => setText("")}>
+      <button
+        className="adder"
+        aria-label={label}
+        title={label}
+        onClick={() => setText("")}
+      >
         <Plus size={17} />
       </button>
     );

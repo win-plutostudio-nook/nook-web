@@ -6,7 +6,13 @@ import { go } from "../nav";
 import { digest } from "../noteDigest";
 import { live } from "../rows";
 
-export function Linked({ ids, change }: { ids: string[]; change?: (ids: string[]) => void }) {
+export function Linked({
+  ids,
+  change,
+}: {
+  ids: string[];
+  change?: (ids: string[]) => void;
+}) {
   const notes = live(useRows<Note>("notes"));
   const linked = notes.filter((n) => ids.includes(n.id));
   const rest = notes.filter((n) => !ids.includes(n.id));

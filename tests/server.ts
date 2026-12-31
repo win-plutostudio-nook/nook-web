@@ -13,7 +13,12 @@ export class Remote {
   pulls: string[] = [];
   during?: () => void;
   put<T extends { id: string }>(kind: string, value: T) {
-    const rec = { kind, id: value.id, rev: ++this.cursor, value } as unknown as Rec;
+    const rec = {
+      kind,
+      id: value.id,
+      rev: ++this.cursor,
+      value,
+    } as unknown as Rec;
     this.rows.set(kind + "/" + value.id, structuredClone(rec));
   }
   drop(kind: string, id: string) {
@@ -48,7 +53,8 @@ export class Remote {
         records: [...this.rows.values()]
           .filter(
             (r) =>
-              r.rev > since && (r.kind !== "chats" || query.get("chats") === "1"),
+              r.rev > since &&
+              (r.kind !== "chats" || query.get("chats") === "1"),
           )
           .sort((a, b) => a.rev - b.rev),
       });

@@ -8,7 +8,10 @@ export const stages = {
   hold: ["暂放", "On hold"],
   reject: ["不做", "Won’t do"],
 } as const;
-export const areas = { work: ["工作", "Work"], life: ["生活", "Life"] } as const;
+export const areas = {
+  work: ["工作", "Work"],
+  life: ["生活", "Life"],
+} as const;
 export type Area = keyof typeof areas;
 export type Stage = keyof typeof stages;
 export type Attachment = {

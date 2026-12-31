@@ -12,7 +12,7 @@ export function setLanguage(pref: Language) {
   document.title = lang === "zh" ? "Nook · 间白" : "Nook";
 }
 export const current = () => lang;
-export const pick = (zh: string, en: string) => (lang === "zh" ? zh : en);
+export const pick = <T>(zh: T, en: T) => (lang === "zh" ? zh : en);
 export const locale = () => (lang === "zh" ? "zh-CN" : "en-US");
 export const count = (n: number, zh: string, one: string, many = one + "s") =>
   lang === "zh" ? `${n} ${zh}` : `${n} ${n === 1 ? one : many}`;

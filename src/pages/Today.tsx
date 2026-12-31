@@ -49,7 +49,10 @@ export default function Today() {
         <h1>
           {pick(
             `${date.getMonth() + 1}月${date.getDate()}日`,
-            date.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+            date.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            }),
           )}{" "}
           <span>{weekday(today)}</span>
         </h1>
@@ -90,7 +93,15 @@ export default function Today() {
   );
 }
 
-function DayList({ day, name, other }: { day: string; name: string; other: string }) {
+function DayList({
+  day,
+  name,
+  other,
+}: {
+  day: string;
+  name: string;
+  other: string;
+}) {
   const { edit, today } = useApp();
   const rows = useRows<DailyItem>("daily");
   const [menu, setMenu] = useState<string>();
@@ -119,7 +130,9 @@ function DayList({ day, name, other }: { day: string; name: string; other: strin
         ))}
       </ul>
       {edit && <AddLine day={day} />}
-      {!edit && !list.length && <small>{pick("没有内容", "Nothing here")}</small>}
+      {!edit && !list.length && (
+        <small>{pick("没有内容", "Nothing here")}</small>
+      )}
       {chosen && (
         <RowMenu r={chosen} other={other} close={() => setMenu(undefined)} />
       )}
@@ -224,7 +237,15 @@ function AddLine({ day }: { day: string }) {
     </form>
   );
 }
-function RowMenu({ r, other, close }: { r: DailyItem; other: string; close: () => void }) {
+function RowMenu({
+  r,
+  other,
+  close,
+}: {
+  r: DailyItem;
+  other: string;
+  close: () => void;
+}) {
   const { engine, today, toast } = useApp();
   const leave = useLeave();
   const act = (fn: () => void) => () => {
@@ -262,7 +283,10 @@ function RowMenu({ r, other, close }: { r: DailyItem; other: string; close: () =
               })}
             >
               <ListPlus size={18} />
-              {pick(`加入看板：${areas[a][0]}`, `Add to Kanban, ${areas[a][1]}`)}
+              {pick(
+                `加入看板：${areas[a][0]}`,
+                `Add to Kanban, ${areas[a][1]}`,
+              )}
             </button>
           ))}
         <button
@@ -293,7 +317,9 @@ function Past({ close }: { close: () => void }) {
   }, [rows, today]);
   return (
     <Sheet title={pick("往日清单", "Past lists")} onClose={close}>
-      {!days.length && <Quiet>{pick("还没有往日清单", "No past lists yet")}</Quiet>}
+      {!days.length && (
+        <Quiet>{pick("还没有往日清单", "No past lists yet")}</Quiet>
+      )}
       {days.slice(0, more).map(([day, list]) => (
         <section key={day} className="past">
           <h3>
@@ -303,8 +329,18 @@ function Past({ close }: { close: () => void }) {
             {list.map((r) => (
               <li key={r.id} data-done={!!r.done || undefined}>
                 {r.title}
-                {r.forwarded && <ArrowRight size={14} aria-label={pick("已顺延", "Carried over")} />}
-                {r.converted && <ListPlus size={14} aria-label={pick("已加入看板", "Added to Kanban")} />}
+                {r.forwarded && (
+                  <ArrowRight
+                    size={14}
+                    aria-label={pick("已顺延", "Carried over")}
+                  />
+                )}
+                {r.converted && (
+                  <ListPlus
+                    size={14}
+                    aria-label={pick("已加入看板", "Added to Kanban")}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -322,13 +358,16 @@ function Past({ close }: { close: () => void }) {
 type Said = { text: string; at: number };
 function Brief() {
   const { engine, edit, toast, now } = useApp();
-  const [said, setSaid] = useState<Said | undefined>(() => engine.setting("today"));
+  const [said, setSaid] = useState<Said | undefined>(() =>
+    engine.setting("today"),
+  );
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const minute = Math.floor(now / 300000);
   function keep(next: Said) {
     setSaid(next);
-    if (next.at !== engine.setting<Said>("today")?.at) engine.set("today", next);
+    if (next.at !== engine.setting<Said>("today")?.at)
+      engine.set("today", next);
   }
   useEffect(() => {
     api<Said>("/today").then(keep, () => {});
@@ -362,15 +401,27 @@ function Brief() {
           <p key={i}>{l}</p>
         ))}
         {!rows.length && (
-          <p>{busy ? pick("正在整理今天", "Reading your day") : pick("今天还没有简报", "No brief yet today")}</p>
+          <p>
+            {busy
+              ? pick("正在整理今天", "Reading your day")
+              : pick("今天还没有简报", "No brief yet today")}
+          </p>
         )}
         {rows.length > 3 && (
-          <button className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button
+            className="more"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
             {open ? pick("收起", "Less") : pick("展开", "More")}
             <ChevronDown size={14} />
           </button>
         )}
-        {old && <small>{dayLabel(localDay(said!.at), now) + " " + time(said!.at)}</small>}
+        {old && (
+          <small>
+            {dayLabel(localDay(said!.at), now) + " " + time(said!.at)}
+          </small>
+        )}
       </div>
       {edit && (
         <button
@@ -392,7 +443,11 @@ function Agenda() {
   const tasks = useRows<Task>("tasks");
   const [area, setArea] = useState<Area | "all">("all");
   const g = useMemo(
-    () => groups(tasks.filter((t) => area === "all" || t.area === area), now),
+    () =>
+      groups(
+        tasks.filter((t) => area === "all" || t.area === area),
+        now,
+      ),
     [tasks, now, area],
   );
   const names = {
@@ -414,7 +469,9 @@ function Agenda() {
           { id: "life", name: areaName("life") },
         ]}
       />
-      {empty && <Quiet>{pick("今日暂无待处理任务", "Nothing due today")}</Quiet>}
+      {empty && (
+        <Quiet>{pick("今日暂无待处理任务", "Nothing due today")}</Quiet>
+      )}
       {(["late", "doing", "today"] as const).map(
         (k) =>
           g[k].length > 0 && (
@@ -455,7 +512,10 @@ function TaskLine({ t, late }: { t: Task; late: boolean }) {
         label={pick("完成 ", "Complete ") + t.title}
         onClick={finish}
       />
-      <button className="words" onClick={() => open({ kind: "task", id: t.id })}>
+      <button
+        className="words"
+        onClick={() => open({ kind: "task", id: t.id })}
+      >
         <span>{t.title || pick("未命名任务", "Untitled task")}</span>
       </button>
       {t.due && <time data-late={late || undefined}>{dueText(t, now)}</time>}
@@ -469,7 +529,10 @@ function Timeline() {
   const loans = useRows<Loan>("loans");
   const [complete, dialog] = useComplete();
   const end = addDays(today, 7);
-  const all = useMemo(() => occurrences(entries, today, end), [entries, today, end]);
+  const all = useMemo(
+    () => occurrences(entries, today, end),
+    [entries, today, end],
+  );
   // A reminder that slipped stays on today's line until it is dealt with.
   const missed = useMemo(
     () =>
@@ -479,40 +542,62 @@ function Timeline() {
     [entries, today],
   );
   const current = [...missed, ...all.filter((o) => o.day <= today)];
-  type Ahead = { day: string; time?: string; name: string; note?: string; go: () => void; pay?: boolean; bell?: boolean };
-  const ahead = ([
-    ...all
-      .filter((o) => o.day > today)
-      .map((o) => ({
-        day: o.day,
-        time: o.time,
-        name: o.title,
-        note: o.time,
-        bell: o.entry.kind === "reminder",
-        go: () => open({ kind: "event", id: o.entry.id }),
-      })),
-    ...live(loans).flatMap((l) =>
-      l.installments
-        .filter((i) => outstanding(i) && i.day >= today && i.day <= end)
-        .map((i) => ({
-          day: i.day,
-          name: [l.platform, l.title].filter(Boolean).join(" "),
-          note: (i.estimated ? "≈ " : "") + money(outstanding(i), l.currency),
-          pay: true,
-          go: () => open({ kind: "loan", id: l.id }),
+  type Ahead = {
+    day: string;
+    time?: string;
+    name: string;
+    note?: string;
+    go: () => void;
+    pay?: boolean;
+    bell?: boolean;
+  };
+  const ahead = (
+    [
+      ...all
+        .filter((o) => o.day > today)
+        .map((o) => ({
+          day: o.day,
+          time: o.time,
+          name: o.title,
+          note: o.time,
+          bell: o.entry.kind === "reminder",
+          go: () => open({ kind: "event", id: o.entry.id }),
         })),
-    ),
-  ] as Ahead[]).sort((a, b) => a.day.localeCompare(b.day) || (a.time ?? "").localeCompare(b.time ?? ""));
+      ...live(loans).flatMap((l) =>
+        l.installments
+          .filter((i) => outstanding(i) && i.day >= today && i.day <= end)
+          .map((i) => ({
+            day: i.day,
+            name: [l.platform, l.title].filter(Boolean).join(" "),
+            note: (i.estimated ? "≈ " : "") + money(outstanding(i), l.currency),
+            pay: true,
+            go: () => open({ kind: "loan", id: l.id }),
+          })),
+      ),
+    ] as Ahead[]
+  ).sort(
+    (a, b) =>
+      a.day.localeCompare(b.day) || (a.time ?? "").localeCompare(b.time ?? ""),
+  );
   const clock = time(now);
   const before = (o: Occurrence) => o.day < today || !o.time || o.time <= clock;
   const split = current.filter(before).length;
   const row = (o: Occurrence) => {
     const running =
-      o.entry.kind === "event" && !!o.time && o.time <= clock && !!o.endTime && (o.endTime > clock || (o.endDay ?? o.day) > today);
+      o.entry.kind === "event" &&
+      !!o.time &&
+      o.time <= clock &&
+      !!o.endTime &&
+      (o.endTime > clock || (o.endDay ?? o.day) > today);
     return (
-      <li key={o.entry.id + o.slot} className={"tl" + (running ? " running" : "")}>
+      <li
+        key={o.entry.id + o.slot}
+        className={"tl" + (running ? " running" : "")}
+      >
         <time data-late={o.day < today || undefined}>
-          {o.day < today ? dayLabel(o.day, now) : (o.time ?? pick("全天", "All day"))}
+          {o.day < today
+            ? dayLabel(o.day, now)
+            : (o.time ?? pick("全天", "All day"))}
         </time>
         {o.entry.kind === "reminder" ? (
           <Tick
@@ -524,7 +609,10 @@ function Timeline() {
         ) : (
           <i className="bar" />
         )}
-        <button className="words" onClick={() => open({ kind: "event", id: o.entry.id })}>
+        <button
+          className="words"
+          onClick={() => open({ kind: "event", id: o.entry.id })}
+        >
           <span>{o.title}</span>
         </button>
         {o.endTime && <time>{o.endTime}</time>}
@@ -544,8 +632,19 @@ function Timeline() {
         <ul className="ahead">
           {ahead.map((a, i) => (
             <li key={i}>
-              <time>{a.day !== ahead[i - 1]?.day && dayLabel(a.day, now)}</time>
-              {a.pay ? <HandCoins size={15} aria-hidden /> : a.bell ? <Bell size={15} aria-hidden /> : <i />}
+              <time>
+                {a.day !== ahead[i - 1]?.day &&
+                  (a.day <= addDays(today, 1)
+                    ? dayLabel(a.day, now)
+                    : weekday(a.day) + " " + +a.day.slice(8))}
+              </time>
+              {a.pay ? (
+                <HandCoins size={15} aria-hidden />
+              ) : a.bell ? (
+                <Bell size={15} aria-hidden />
+              ) : (
+                <i />
+              )}
               <button className="words" onClick={a.go}>
                 <span>{a.name}</span>
               </button>

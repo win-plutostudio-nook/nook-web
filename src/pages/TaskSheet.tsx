@@ -22,7 +22,13 @@ import { Choice, Grow, Sheet, Tabs, useLeave } from "../ui";
 import { Linked } from "./Linked";
 
 /** Saves as you type; there is nothing to confirm. */
-export default function TaskSheet({ id, close }: { id: string; close: () => void }) {
+export default function TaskSheet({
+  id,
+  close,
+}: {
+  id: string;
+  close: () => void;
+}) {
   const app = useApp();
   const { engine, edit, toast, now } = app;
   useVersion();
@@ -30,7 +36,8 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
   const leave = useLeave();
   const [writing, write] = useState(false);
   if (!t || t.deleted) return null;
-  const change = (fn: (t: Task) => void) => engine.change<Task>("tasks", id, fn);
+  const change = (fn: (t: Task) => void) =>
+    engine.change<Task>("tasks", id, fn);
   const day = t.due ? localDay(t.due) : "";
   const clock = t.due && !t.dateOnly ? time(t.due) : "";
   function due(day: string, clock: string) {
@@ -58,7 +65,10 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
   ];
   const [first] = t.reminders;
   if (first !== undefined && !offsets.some(([m]) => m === first))
-    offsets.push([first, pick(`提前 ${first} 分钟`, `${first} minutes before`)]);
+    offsets.push([
+      first,
+      pick(`提前 ${first} 分钟`, `${first} minutes before`),
+    ]);
   const reading = !!t.body && !writing;
   return (
     <Sheet
@@ -119,7 +129,9 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
           placeholder={pick("任务名称", "Task title")}
           value={t.title}
           onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
-          onChange={(v) => change((x) => void (x.title = v.replace(/\n/g, " ")))}
+          onChange={(v) =>
+            change((x) => void (x.title = v.replace(/\n/g, " ")))
+          }
         />
         <Tabs
           className="small wrap"
@@ -186,7 +198,10 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
                 options={offsets}
                 onChange={(m) =>
                   change((x) => {
-                    x.reminders = m < 0 ? [] : [m, ...x.reminders.slice(1).filter((n) => n !== m)];
+                    x.reminders =
+                      m < 0
+                        ? []
+                        : [m, ...x.reminders.slice(1).filter((n) => n !== m)];
                   })
                 }
               />
@@ -228,7 +243,9 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
               type="button"
               className="icon"
               aria-label={
-                reading ? pick("编辑描述", "Edit description") : pick("预览", "Preview")
+                reading
+                  ? pick("编辑描述", "Edit description")
+                  : pick("预览", "Preview")
               }
               onClick={() => write(reading)}
             >
@@ -241,7 +258,10 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
           remove={
             edit
               ? (f: Attachment) => {
-                  change((x) => void (x.files = x.files.filter((y) => y.id !== f.id)));
+                  change(
+                    (x) =>
+                      void (x.files = x.files.filter((y) => y.id !== f.id)),
+                  );
                   dropFiles(app, [f]);
                 }
               : undefined
@@ -249,7 +269,9 @@ export default function TaskSheet({ id, close }: { id: string; close: () => void
         />
         <Linked
           ids={t.noteIds ?? []}
-          change={edit ? (ids) => change((x) => void (x.noteIds = ids)) : undefined}
+          change={
+            edit ? (ids) => change((x) => void (x.noteIds = ids)) : undefined
+          }
         />
         {t.done && (
           <small>

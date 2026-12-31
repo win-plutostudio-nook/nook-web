@@ -179,7 +179,9 @@ export const Mark = memo(function Mark({
                   ? done
                     ? pick("已完成", "Done")
                     : pick("完成", "Done")
-                  : done ? pick("恢复待办", "Reopen") : pick("完成任务", "Complete")}
+                  : done
+                    ? pick("恢复待办", "Reopen")
+                    : pick("完成任务", "Complete")}
               </title>
               <rect x="156" width="38" height="36" fill="transparent" />
               <circle

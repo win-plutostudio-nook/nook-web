@@ -8,10 +8,27 @@ import { seed } from "./seed";
 
 const port = Number(process.argv[2] ?? 1431);
 const dist = new URL("../dist/", import.meta.url).pathname;
-type Dev = { id: string; name: string; role: string; temporary: boolean; expires: number; lastSeen: number };
+type Dev = {
+  id: string;
+  name: string;
+  role: string;
+  temporary: boolean;
+  expires: number;
+  lastSeen: number;
+};
 type Rec = { kind: string; id: string; rev: number; value: any };
-let workspace: string, cursor: number, rows: Map<string, Rec>, devices: Map<string, Dev>, requests: Map<string, any>;
-let invites: Set<string>, audit: any[], config: any, brief: any, down: boolean, calls: string[], chatFails: boolean;
+let workspace: string,
+  cursor: number,
+  rows: Map<string, Rec>,
+  devices: Map<string, Dev>,
+  requests: Map<string, any>;
+let invites: Set<string>,
+  audit: any[],
+  config: any,
+  brief: any,
+  down: boolean,
+  calls: string[],
+  chatFails: boolean;
 function reset() {
   workspace = randomUUID();
   cursor = 0;
@@ -23,29 +40,59 @@ function reset() {
   calls = [];
   down = chatFails = false;
   brief = { text: "", at: 0 };
-  config = { todayEnabled: false, time: "07:00", timezone: "America/Toronto", language: "zh", modules: ["daily", "tasks", "schedule"], todayModel: "test-model", chatModel: "test-model", todayKey: "", chatKey: "", provider: "https://ai.example/v1" };
+  config = {
+    todayEnabled: false,
+    time: "07:00",
+    timezone: "America/Toronto",
+    language: "zh",
+    modules: ["daily", "tasks", "schedule"],
+    todayModel: "test-model",
+    chatModel: "test-model",
+    todayKey: "",
+    chatKey: "",
+    provider: "https://ai.example/v1",
+  };
 }
 reset();
-const put = (kind: string, value: any, id = value.id) => rows.set(kind + "/" + id, { kind, id, rev: ++cursor, value });
+const put = (kind: string, value: any, id = value.id) =>
+  rows.set(kind + "/" + id, { kind, id, rev: ++cursor, value });
 class Fail extends Error {
-  constructor(public status: number, message: string, public more = {}) {
+  constructor(
+    public status: number,
+    message: string,
+    public more = {},
+  ) {
     super(message);
   }
 }
-const log = (event: string, device: string) => audit.unshift({ at: Date.now(), event, device });
+const log = (event: string, device: string) =>
+  audit.unshift({ at: Date.now(), event, device });
 const shown = () => {
   const { todayKey, chatKey, ...rest } = config;
   return { ...rest, todayKeySet: !!todayKey, chatKeySet: !!chatKey };
 };
-const mime: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const mime: Record<string, string> = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json",
+  ".txt": "text/plain",
+};
 
 createServer(async (req, res) => {
   const url = new URL(req.url!, "http://localhost");
   if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/test/")) {
     if (down) return void req.socket.destroy();
     let file = join(dist, normalize(url.pathname));
-    if (url.pathname === "/" || !existsSync(file)) file = join(dist, "index.html");
-    res.setHeader("Content-Type", mime[extname(file)] ?? "application/octet-stream");
+    if (url.pathname === "/" || !existsSync(file))
+      file = join(dist, "index.html");
+    res.setHeader(
+      "Content-Type",
+      mime[extname(file)] ?? "application/octet-stream",
+    );
     return void createReadStream(file).pipe(res);
   }
   let raw = "";
@@ -58,42 +105,99 @@ createServer(async (req, res) => {
   };
   if (path.startsWith("/test/")) {
     if (path === "/test/reset") reset();
-    if (path === "/test/seed") for (const [kind, list] of Object.entries(seed(Date.now()))) for (const v of list) put(kind, v);
+    if (path === "/test/seed")
+      for (const [kind, list] of Object.entries(seed(Date.now())))
+        for (const v of list) put(kind, v);
     if (path === "/test/put") put(body.kind, body.value, body.id);
-    if (path === "/test/brief") (brief = body), (config.todayEnabled = true);
+    if (path === "/test/brief") ((brief = body), (config.todayEnabled = true));
     if (path === "/test/down") down = body.down;
     if (path === "/test/chat") chatFails = body.fails;
-    if (path === "/test/approve") for (const r of requests.values()) r.role = body.role;
+    if (path === "/test/approve")
+      for (const r of requests.values()) r.role = body.role;
     if (path === "/test/device") {
-      const d = { id: randomUUID(), name: "Test", role: "admin", temporary: false, expires: Date.now() + 9e9, lastSeen: Date.now(), ...body };
+      const d = {
+        id: randomUUID(),
+        name: "Test",
+        role: "admin",
+        temporary: false,
+        expires: Date.now() + 9e9,
+        lastSeen: Date.now(),
+        ...body,
+      };
       devices.set(d.id, d);
-      res.setHeader("Set-Cookie", `session=${d.id}; Path=/; HttpOnly; SameSite=Strict`);
+      res.setHeader(
+        "Set-Cookie",
+        `session=${d.id}; Path=/; HttpOnly; SameSite=Strict`,
+      );
     }
-    return send(200, { rows: [...rows.values()], calls, config, requests: [...requests.values()], devices: [...devices.values()] });
+    return send(200, {
+      rows: [...rows.values()],
+      calls,
+      config,
+      requests: [...requests.values()],
+      devices: [...devices.values()],
+    });
   }
   if (down) return void req.socket.destroy();
   const post = req.method === "POST";
   calls.push(`${req.method} ${path}${url.search}`);
   const sid = /session=([\w-]+)/.exec(req.headers.cookie ?? "")?.[1];
   const me = sid ? devices.get(sid) : undefined;
-  const session = (d: Dev) => ({ id: d.id, name: d.name, role: d.role, temporary: d.temporary, workspace, expires: d.expires, todayEnabled: config.todayEnabled });
+  const session = (d: Dev) => ({
+    id: d.id,
+    name: d.name,
+    role: d.role,
+    temporary: d.temporary,
+    workspace,
+    expires: d.expires,
+    todayEnabled: config.todayEnabled,
+  });
   try {
-    if (post && (req.headers["x-nook"] !== "1" || !req.headers["content-type"]?.startsWith("application/json"))) throw new Fail(415, "bad request");
+    if (
+      post &&
+      (req.headers["x-nook"] !== "1" ||
+        !req.headers["content-type"]?.startsWith("application/json"))
+    )
+      throw new Fail(415, "bad request");
     if (path === "/pair/start") {
-      if (body.invite && !invites.delete(body.invite)) throw new Fail(403, "invite expired");
-      const r = { id: randomUUID(), secret: randomUUID(), code: String(10000000 + Math.floor(Math.random() * 89999999)), name: body.name, temporary: !!body.temporary, expires: Date.now() + 120000 };
+      if (body.invite && !invites.delete(body.invite))
+        throw new Fail(403, "invite expired");
+      const r = {
+        id: randomUUID(),
+        secret: randomUUID(),
+        code: String(10000000 + Math.floor(Math.random() * 89999999)),
+        name: body.name,
+        temporary: !!body.temporary,
+        expires: Date.now() + 120000,
+      };
       requests.set(r.id, r);
-      return send(200, { id: r.id, secret: r.secret, code: r.code, expires: r.expires });
+      return send(200, {
+        id: r.id,
+        secret: r.secret,
+        code: r.code,
+        expires: r.expires,
+      });
     }
     if (path === "/pair/claim") {
       const r = requests.get(body.id);
-      if (!r || r.secret !== body.secret) throw new Fail(410, "pairing expired");
+      if (!r || r.secret !== body.secret)
+        throw new Fail(410, "pairing expired");
       if (!r.role) return send(200, { pending: true });
       requests.delete(r.id);
-      const d = { id: r.id, name: r.name, role: r.role, temporary: r.temporary, expires: Date.now() + (r.temporary ? 8 * 3600e3 : 90 * 864e5), lastSeen: Date.now() };
+      const d = {
+        id: r.id,
+        name: r.name,
+        role: r.role,
+        temporary: r.temporary,
+        expires: Date.now() + (r.temporary ? 8 * 3600e3 : 90 * 864e5),
+        lastSeen: Date.now(),
+      };
       devices.set(d.id, d);
       log("login", d.id);
-      res.setHeader("Set-Cookie", `session=${d.id}; Path=/; HttpOnly; SameSite=Strict`);
+      res.setHeader(
+        "Set-Cookie",
+        `session=${d.id}; Path=/; HttpOnly; SameSite=Strict`,
+      );
       return send(200, session(d));
     }
     if (!me) throw new Fail(401, "authentication required");
@@ -105,44 +209,97 @@ createServer(async (req, res) => {
     }
     if (path === "/sync" && !post) {
       const since = Number(url.searchParams.get("since"));
-      return send(200, { workspace, cursor, records: [...rows.values()].filter((r) => r.rev > since && (r.kind !== "chats" || url.searchParams.get("chats") === "1")).sort((a, b) => a.rev - b.rev) });
+      return send(200, {
+        workspace,
+        cursor,
+        records: [...rows.values()]
+          .filter(
+            (r) =>
+              r.rev > since &&
+              (r.kind !== "chats" || url.searchParams.get("chats") === "1"),
+          )
+          .sort((a, b) => a.rev - b.rev),
+      });
     }
     if (post && me.role === "read") throw new Fail(403, "Forbidden");
     if (path === "/sync") {
-      if (body.workspace !== workspace) throw new Fail(409, "Workspace mismatch");
+      if (body.workspace !== workspace)
+        throw new Fail(409, "Workspace mismatch");
       const at = (c: any) => rows.get(c.kind + "/" + c.id);
-      const stale = body.changes.filter((c: any) => (at(c)?.rev ?? 0) !== c.base);
-      if (stale.length) throw new Fail(409, "conflict", { records: stale.flatMap((c: any) => at(c) ?? []) });
-      return send(200, { records: body.changes.map((c: any) => (put(c.kind, c.value, c.id), at(c))), cursor });
+      const stale = body.changes.filter(
+        (c: any) => (at(c)?.rev ?? 0) !== c.base,
+      );
+      if (stale.length)
+        throw new Fail(409, "conflict", {
+          records: stale.flatMap((c: any) => at(c) ?? []),
+        });
+      return send(200, {
+        records: body.changes.map(
+          (c: any) => (put(c.kind, c.value, c.id), at(c)),
+        ),
+        cursor,
+      });
     }
     if (path === "/today") {
-      if (post) brief = { text: "先收尾首页文案，再处理昨天到期的滤芯。\n14:00 与印刷厂通话。", at: Date.now() };
+      if (post)
+        brief = {
+          text: "先收尾首页文案，再处理昨天到期的滤芯。\n14:00 与印刷厂通话。",
+          at: Date.now(),
+        };
       return send(200, brief);
     }
     if (path === "/chat") {
       await new Promise((r) => setTimeout(r, 300));
       if (chatFails) throw new Fail(502, "AI provider request failed");
-      return send(200, { text: `**${body.messages.length}** ` + body.messages.at(-1).content + "\n\n<img src=x onerror=alert(1)>\n\n- [ ] one\n- [x] two" });
+      return send(200, {
+        text:
+          `**${body.messages.length}** ` +
+          body.messages.at(-1).content +
+          "\n\n<img src=x onerror=alert(1)>\n\n- [ ] one\n- [x] two",
+      });
     }
-    if (me.role !== "admin" || me.temporary) throw new Fail(403, "administrator required");
+    if (me.role !== "admin" || me.temporary)
+      throw new Fail(403, "administrator required");
     if (path === "/pair/invite") {
       const token = randomUUID() + "abcdefg";
       invites.add(token);
-      return send(200, { url: `http://${req.headers.host}/#invite=${token}`, expires: Date.now() + 120000 });
+      return send(200, {
+        url: `http://${req.headers.host}/#invite=${token}`,
+        expires: Date.now() + 120000,
+      });
     }
-    if (path === "/admin/pending") return send(200, { requests: [...requests.values()].filter((r) => !r.role).map(({ id, name, temporary, expires }) => ({ id, name, temporary, expires })) });
+    if (path === "/admin/pending")
+      return send(200, {
+        requests: [...requests.values()]
+          .filter((r) => !r.role)
+          .map(({ id, name, temporary, expires }) => ({
+            id,
+            name,
+            temporary,
+            expires,
+          })),
+      });
     if (path === "/admin/approve") {
       const r = requests.get(body.id);
-      if (r?.code !== body.code || (r.temporary && body.role === "admin")) throw new Fail(400, "wrong code");
+      if (r?.code !== body.code || (r.temporary && body.role === "admin"))
+        throw new Fail(400, "wrong code");
       r.role = body.role;
       log("approve", me.id);
       return send(200, { ok: true });
     }
-    if (path === "/admin/deny") return requests.delete(body.id), send(200, { ok: true });
-    if (path === "/admin/devices") return send(200, { devices: [...devices.values()] });
-    if (path === "/admin/revoke") return devices.delete(body.id), log("revoke", me.id), send(200, { ok: true });
+    if (path === "/admin/deny")
+      return (requests.delete(body.id), send(200, { ok: true }));
+    if (path === "/admin/devices")
+      return send(200, { devices: [...devices.values()] });
+    if (path === "/admin/revoke")
+      return (
+        devices.delete(body.id),
+        log("revoke", me.id),
+        send(200, { ok: true })
+      );
     if (path === "/admin/audit") return send(200, { events: audit });
-    if (path === "/admin/backup") return log("backup", me.id), send(200, { ok: true });
+    if (path === "/admin/backup")
+      return (log("backup", me.id), send(200, { ok: true }));
     if (path === "/admin/config") {
       if (post) Object.assign(config, body);
       return send(200, shown());

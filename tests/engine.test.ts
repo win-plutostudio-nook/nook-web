@@ -206,9 +206,15 @@ test("attachments go first, with content kept out of memory", async () => {
   const a = await device(r, "files");
   const id = randomUUID();
   await a.addFile(id, "aGk=");
-  a.put("notes", note("with file", { files: [{ id, name: "a", type: "", size: 2 }] }));
+  a.put(
+    "notes",
+    note("with file", { files: [{ id, name: "a", type: "", size: 2 }] }),
+  );
   await a.sync();
-  assert.deepEqual(r.pushes[0].map((x) => x.kind), ["files", "notes"]);
+  assert.deepEqual(
+    r.pushes[0].map((x) => x.kind),
+    ["files", "notes"],
+  );
   assert.deepEqual(r.value("files", id), { id, content: "aGk=" });
   assert.deepEqual(a.get("files", id), { id });
   const b = await device(r, "files-b");
@@ -237,7 +243,8 @@ const chat = (id: string, updated: number, msgs: number[], over = {}) => ({
     ...over,
   }),
 });
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 test("chats stay on this device until opted in", async () => {
   const r = new Remote();
@@ -385,7 +392,10 @@ test("merging: due date and stage are one decision", () => {
   const was = task("t", { due: 10 }) as any;
   const long = { ...was, stage: "long", due: undefined };
   assert.equal(merge("tasks", was, long, { ...was, due: 20 }), undefined);
-  assert.equal(merge("notes", null, note("a") as any, note("b") as any), undefined);
+  assert.equal(
+    merge("notes", null, note("a") as any, note("b") as any),
+    undefined,
+  );
 });
 
 test("merging: chats join their messages and keep unknown fields", () => {
@@ -396,7 +406,10 @@ test("merging: chats join their messages and keep unknown fields", () => {
     chat(id, 3, [1, 3], { attachments: { a: 1 }, future: true }),
     chat(id, 2, [1, 2], { attachments: { b: 2 } }),
   );
-  assert.deepEqual(out.msgs.map((m: any) => m.at), [1, 2, 3]);
+  assert.deepEqual(
+    out.msgs.map((m: any) => m.at),
+    [1, 2, 3],
+  );
   assert.deepEqual(out.attachments, { a: 1, b: 2 });
   assert.equal(out.future, true);
   const bin = chat(id, 1, [1], { deleted: 5 });

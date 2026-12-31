@@ -185,7 +185,10 @@ export function Sheet({
       <header
         className="sheet-head"
         onPointerDown={(e) => {
-          if (e.pointerType !== "touch" || (e.target as Element).closest("button"))
+          if (
+            e.pointerType !== "touch" ||
+            (e.target as Element).closest("button")
+          )
             return;
           pull.current = e.clientY;
           e.currentTarget.setPointerCapture(e.pointerId);

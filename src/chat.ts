@@ -34,7 +34,9 @@ export function readChat(v: Value): Chat | undefined {
           ...c,
           id: v.id,
           title: String(c.title ?? ""),
-          msgs: c.msgs.filter((m) => m && (m.role === "user" || m.role === "assistant")),
+          msgs: c.msgs.filter(
+            (m) => m && (m.role === "user" || m.role === "assistant"),
+          ),
         };
     } catch {
       // Not a conversation this version can read; it stays as it is.
@@ -53,11 +55,19 @@ export const saveChat = (engine: Engine, chat: Chat) =>
 export const said = (m: Msg) =>
   m.text ||
   (Array.isArray(m.parts) ? m.parts : [])
-    .flatMap((p) => (p?.type === "text" && typeof p.text === "string" ? p.text : []))
+    .flatMap((p) =>
+      p?.type === "text" && typeof p.text === "string" ? p.text : [],
+    )
     .join("\n\n");
 export const newChat = (text: string): Chat => {
   const at = Date.now();
-  return { id: uid(), title: text.trim().replace(/\s+/g, " ").slice(0, 60), created: at, updated: at, msgs: [] };
+  return {
+    id: uid(),
+    title: text.trim().replace(/\s+/g, " ").slice(0, 60),
+    created: at,
+    updated: at,
+    msgs: [],
+  };
 };
 export function message(role: Msg["role"], text: string): Msg {
   return {

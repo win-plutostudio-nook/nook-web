@@ -1,5 +1,12 @@
 import { Copy, Fingerprint, LogOut, QrCode, RefreshCw } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { api, type Config, type Device, type Role } from "../api";
 import { useApp, useVersion } from "../app";
 import type { Clash } from "../engine";
@@ -17,7 +24,11 @@ const Qr = lazy(() => import("../Qr"));
 
 type Section = "device" | "sync" | "devices" | "ai" | "activity";
 export const roleName = (r: Role) =>
-  ({ admin: pick("管理", "Admin"), write: pick("可编辑", "Can edit"), read: pick("只读", "View only") })[r];
+  ({
+    admin: pick("管理", "Admin"),
+    write: pick("可编辑", "Can edit"),
+    read: pick("只读", "View only"),
+  })[r];
 
 export default function Settings({ id }: { id?: string }) {
   const { session } = useApp();
@@ -39,7 +50,12 @@ export default function Settings({ id }: { id?: string }) {
       <header className="page-head">
         <h1>{pick("设置", "Settings")}</h1>
       </header>
-      <Tabs label={pick("设置分类", "Settings")} value={tab} onChange={(s) => go("settings", s, true)} options={options} />
+      <Tabs
+        label={pick("设置分类", "Settings")}
+        value={tab}
+        onChange={(s) => go("settings", s, true)}
+        options={options}
+      />
       <div className="scroll settings-body" key={tab}>
         {tab === "device" && <ThisDevice />}
         {tab === "sync" && <Sync />}
@@ -50,14 +66,22 @@ export default function Settings({ id }: { id?: string }) {
     </div>
   );
 }
-const Group = ({ title, children }: { title?: string; children: ReactNode }) => (
+const Group = ({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) => (
   <section className="panel group-box">
     {title && <h2>{title}</h2>}
     {children}
   </section>
 );
 const stamp = (at: number, now: number) =>
-  (localDay(at) === localDay(now) ? pick("今天", "Today") : monthDay(at, now)) + " " + time(at);
+  (localDay(at) === localDay(now) ? pick("今天", "Today") : monthDay(at, now)) +
+  " " +
+  time(at);
 
 function ThisDevice() {
   const { session, prefs, setPrefs, now, engine, toast } = useApp();
@@ -95,7 +119,9 @@ function ThisDevice() {
               {session.temporary && ", " + pick("临时", "temporary")}
             </small>
           </span>
-          <small>{pick("有效至 ", "Until ") + stamp(session.expires, now)}</small>
+          <small>
+            {pick("有效至 ", "Until ") + stamp(session.expires, now)}
+          </small>
         </div>
       </Group>
       <Group title={pick("外观", "Appearance")}>
@@ -121,8 +147,16 @@ function ThisDevice() {
             value={prefs.font}
             onChange={(font) => set({ font })}
             options={[
-              { id: "hand", name: <span data-font="hand">{pick("手写", "Handwritten")}</span> },
-              { id: "system", name: <span data-font="system">{pick("系统", "System")}</span> },
+              {
+                id: "hand",
+                name: (
+                  <span data-font="hand">{pick("手写", "Handwritten")}</span>
+                ),
+              },
+              {
+                id: "system",
+                name: <span data-font="system">{pick("系统", "System")}</span>,
+              },
             ]}
           />
         </div>
@@ -147,7 +181,12 @@ function ThisDevice() {
             <div className="line">
               <span>
                 {pick("通行密钥", "Passkey")}
-                <small>{pick("下次用指纹、面容或设备密码登录", "Sign in with your fingerprint, face or device PIN")}</small>
+                <small>
+                  {pick(
+                    "下次用指纹、面容或设备密码登录",
+                    "Sign in with your fingerprint, face or device PIN",
+                  )}
+                </small>
               </span>
               <button className="subtle" disabled={busy} onClick={add}>
                 <Fingerprint size={17} />
@@ -162,10 +201,23 @@ function ThisDevice() {
           <span>
             {pick("退出登录", "Sign out")}
             {waiting > 0 && !busy && (
-              <small className="danger">{pick(`${waiting} 项更改尚未同步，退出后会丢失`, `${count(waiting, "", "change")} not synced yet will be lost`)}</small>
+              <small className="danger">
+                {pick(
+                  `${waiting} 项更改尚未同步，退出后会丢失`,
+                  `${count(waiting, "", "change")} not synced yet will be lost`,
+                )}
+              </small>
             )}
           </span>
-          <Sure ask={waiting ? pick("仍要退出", "Sign out anyway") : pick("确认退出", "Confirm sign out")} disabled={busy} onSure={leave}>
+          <Sure
+            ask={
+              waiting
+                ? pick("仍要退出", "Sign out anyway")
+                : pick("确认退出", "Confirm sign out")
+            }
+            disabled={busy}
+            onSure={leave}
+          >
             <LogOut size={16} />
             {pick("退出", "Sign out")}
           </Sure>
@@ -181,7 +233,10 @@ function LockSetting() {
   const [pin, setPin] = useState("");
   const [again, setAgain] = useState("");
   const [busy, setBusy] = useState(false);
-  const minutes: [number, string][] = [1, 5, 15, 60].map((m) => [m, count(m, "分钟", "minute")]);
+  const minutes: [number, string][] = [1, 5, 15, 60].map((m) => [
+    m,
+    count(m, "分钟", "minute"),
+  ]);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -199,7 +254,12 @@ function LockSetting() {
         label={
           <>
             {pick("自动锁定", "Auto-lock")}
-            <small>{pick("闲置后隐藏内容，用 PIN 打开", "Hides everything when idle. Opens with a PIN.")}</small>
+            <small>
+              {pick(
+                "闲置后隐藏内容，用 PIN 打开",
+                "Hides everything when idle. Opens with a PIN.",
+              )}
+            </small>
           </>
         }
         checked={!!saved || setting}
@@ -213,9 +273,34 @@ function LockSetting() {
       {setting && (
         <form className="pin-form" onSubmit={save}>
           {/* Keeps password managers from filing the PIN under a site login. */}
-          <input className="field" type="password" inputMode="numeric" autoComplete="off" autoFocus aria-label={pick("新 PIN", "New PIN")} placeholder={pick("至少 4 位", "4 or more digits")} value={pin} onChange={(e) => setPin(e.target.value)} />
-          <input className="field" type="password" inputMode="numeric" autoComplete="off" aria-label={pick("再输一次", "Repeat PIN")} placeholder={pick("再输一次", "Repeat")} aria-invalid={(again.length >= pin.length && again !== pin) || undefined} value={again} onChange={(e) => setAgain(e.target.value)} />
-          <button className="primary" disabled={busy || pin.length < 4 || pin !== again}>
+          <input
+            className="field"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            autoFocus
+            aria-label={pick("新 PIN", "New PIN")}
+            placeholder={pick("至少 4 位", "4 or more digits")}
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+          />
+          <input
+            className="field"
+            type="password"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label={pick("再输一次", "Repeat PIN")}
+            placeholder={pick("再输一次", "Repeat")}
+            aria-invalid={
+              (again.length >= pin.length && again !== pin) || undefined
+            }
+            value={again}
+            onChange={(e) => setAgain(e.target.value)}
+          />
+          <button
+            className="primary"
+            disabled={busy || pin.length < 4 || pin !== again}
+          >
             {pick("开启", "Turn on")}
           </button>
         </form>
@@ -265,14 +350,24 @@ function Sync() {
                 : state === "error"
                   ? error
                   : waiting
-                    ? pick(`${waiting} 项待上传`, count(waiting, "", "change") + " to send")
+                    ? pick(
+                        `${waiting} 项待上传`,
+                        count(waiting, "", "change") + " to send",
+                      )
                     : at
                       ? stamp(at, now)
                       : ""}
             </small>
           </span>
-          <button className="subtle" disabled={state === "syncing"} onClick={() => void engine.sync()}>
-            <RefreshCw size={16} className={state === "syncing" ? "spin" : ""} />
+          <button
+            className="subtle"
+            disabled={state === "syncing"}
+            onClick={() => void engine.sync()}
+          >
+            <RefreshCw
+              size={16}
+              className={state === "syncing" ? "spin" : ""}
+            />
             {pick("同步", "Sync now")}
           </button>
         </div>
@@ -281,14 +376,26 @@ function Sync() {
             label={
               <>
                 {pick("同步 AI 对话", "Sync AI chats")}
-                <small>{pick("关闭时对话只留在本机", "When off, chats stay on this device")}</small>
+                <small>
+                  {pick(
+                    "关闭时对话只留在本机",
+                    "When off, chats stay on this device",
+                  )}
+                </small>
               </>
             }
             checked={!!engine.setting("chats")}
             onChange={(on) => engine.syncChats(on)}
           />
         )}
-        {session.temporary && <small className="aside">{pick("临时设备不离线保存内容", "Your data isn’t stored offline on a temporary device.")}</small>}
+        {session.temporary && (
+          <small className="aside">
+            {pick(
+              "临时设备不离线保存内容",
+              "Your data isn’t stored offline on a temporary device.",
+            )}
+          </small>
+        )}
       </Group>
       {clashes.length > 0 && (
         <Group title={pick("两边都改过", "Changed in two places")}>
@@ -347,7 +454,8 @@ function ClashRow({ c }: { c: Clash }) {
   return (
     <div className="clash">
       <p>
-        <small className="kind">{typeOf(c.kind)}</small> {nameOf(c.kind, c.value ?? c.clash.value)}
+        <small className="kind">{typeOf(c.kind)}</small>{" "}
+        {nameOf(c.kind, c.value ?? c.clash.value)}
       </p>
       <div className="versions">
         <button onClick={() => settle("mine")}>
@@ -369,7 +477,10 @@ function ClashRow({ c }: { c: Clash }) {
 }
 
 /** Loads now, and again every so often while it is on screen. */
-function useLoad<T>(path: string, every = 0): [T | undefined, () => void, string?] {
+function useLoad<T>(
+  path: string,
+  every = 0,
+): [T | undefined, () => void, string?] {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<string>();
   const load = useCallback(
@@ -386,7 +497,10 @@ function useLoad<T>(path: string, every = 0): [T | undefined, () => void, string
   useEffect(() => {
     void load();
     if (!every) return;
-    const timer = setInterval(() => document.visibilityState === "visible" && void load(), every);
+    const timer = setInterval(
+      () => document.visibilityState === "visible" && void load(),
+      every,
+    );
     return () => clearInterval(timer);
   }, [load, every]);
   return [data, () => void load(), error];
@@ -411,18 +525,42 @@ function useAct() {
     },
   ] as const;
 }
-type Request = { id: string; name: string; temporary: boolean; expires: number };
+type Request = {
+  id: string;
+  name: string;
+  temporary: boolean;
+  expires: number;
+};
 function Devices() {
   const { session, now, toast } = useApp();
-  const [pending, reloadPending] = useLoad<{ requests: Request[] }>("/admin/pending", 4000);
-  const [list, reload, error] = useLoad<{ devices: Device[] }>("/admin/devices", 30000);
+  const [pending, reloadPending] = useLoad<{ requests: Request[] }>(
+    "/admin/pending",
+    4000,
+  );
+  const [list, reload, error] = useLoad<{ devices: Device[] }>(
+    "/admin/devices",
+    30000,
+  );
   const [invite, setInvite] = useState<{ url: string; expires: number }>();
   const [busy, act] = useAct();
   useEffect(() => {
     if (!invite) return;
-    const timer = setTimeout(() => setInvite(undefined), Math.max(0, invite.expires - Date.now()));
+    const timer = setTimeout(
+      () => setInvite(undefined),
+      Math.max(0, invite.expires - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [invite]);
+  // An approved device is listed once it collects its session, a moment later.
+  const [approved, setApproved] = useState(0);
+  useEffect(() => {
+    if (!approved) return;
+    const timers = [1000, 2500, 5000, 10000].map((wait) =>
+      setTimeout(reload, wait),
+    );
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [approved]);
   const waiting = pending?.requests ?? [];
   return (
     <>
@@ -434,7 +572,7 @@ function Devices() {
               r={r}
               done={() => {
                 reloadPending();
-                reload();
+                setApproved((n) => n + 1);
                 setInvite(undefined);
               }}
             />
@@ -445,14 +583,27 @@ function Devices() {
         {invite ? (
           <div className="invite">
             <Suspense fallback={<div className="qr" />}>
-              <Qr text={invite.url} label={pick("邀请二维码", "Invitation QR code")} />
+              <Qr
+                text={invite.url}
+                label={pick("邀请二维码", "Invitation QR code")}
+              />
             </Suspense>
             <div>
-              <p>{pick("用新设备扫描，再把它显示的配对码填到这里", "Scan with the new device, then enter the code it shows here")}</p>
+              <p>
+                {pick(
+                  "用新设备扫描，再把它显示的配对码填到这里",
+                  "Scan with the new device, then enter the code it shows here",
+                )}
+              </p>
               <Countdown until={invite.expires} />
               <button
                 className="subtle"
-                onClick={() => navigator.clipboard.writeText(invite.url).then(() => toast(pick("已复制链接", "Link copied")), () => toast(pick("无法复制", "Couldn’t copy")))}
+                onClick={() =>
+                  navigator.clipboard.writeText(invite.url).then(
+                    () => toast(pick("已复制链接", "Link copied")),
+                    () => toast(pick("无法复制", "Couldn’t copy")),
+                  )
+                }
               >
                 <Copy size={15} />
                 {pick("复制链接", "Copy link")}
@@ -461,8 +612,19 @@ function Devices() {
           </div>
         ) : (
           <div className="line">
-            <span>{pick("用新设备扫码，或在上面直接打开本站", "Scan it with the new device, or open this site there")}</span>
-            <button className="primary" disabled={busy} onClick={() => act(async () => setInvite(await api("/pair/invite", {})))}>
+            <span>
+              {pick(
+                "用新设备扫码，或在上面直接打开本站",
+                "Scan it with the new device, or open this site there",
+              )}
+            </span>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                act(async () => setInvite(await api("/pair/invite", {})))
+              }
+            >
               <QrCode size={17} />
               {pick("二维码", "Show QR")}
             </button>
@@ -476,13 +638,19 @@ function Devices() {
             <span>
               <b>
                 {d.name}
-                {d.id === session.id && <em className="chip">{pick("本机", "This device")}</em>}
+                {d.id === session.id && (
+                  <em className="chip">{pick("本机", "This device")}</em>
+                )}
               </b>
               <small>
                 {[
                   roleName(d.role),
                   d.temporary && pick("临时", "temporary"),
-                  d.expires && d.expires < now ? pick("已过期", "expired") : d.lastSeen ? pick("最近 ", "seen ") + stamp(d.lastSeen, now) : "",
+                  d.expires && d.expires < now
+                    ? pick("已过期", "expired")
+                    : d.lastSeen
+                      ? pick("最近 ", "seen ") + stamp(d.lastSeen, now)
+                      : "",
                 ]
                   .filter(Boolean)
                   .join(pick("，", ", "))}
@@ -493,7 +661,12 @@ function Devices() {
                 ask={pick("确认移除", "Remove now")}
                 aria-label={pick("移除 ", "Remove ") + d.name}
                 disabled={busy}
-                onSure={() => act(() => api("/admin/revoke", { id: d.id }), pick("已移除", "Removed")).then(reload)}
+                onSure={() =>
+                  act(
+                    () => api("/admin/revoke", { id: d.id }),
+                    pick("已移除", "Removed"),
+                  ).then(reload)
+                }
               >
                 {pick("移除", "Remove")}
               </Sure>
@@ -513,7 +686,13 @@ function Approve({ r, done }: { r: Request; done: () => void }) {
       className="approve"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (await act(() => api("/admin/approve", { id: r.id, code: code.trim(), role }), pick("已批准 ", "Approved ") + r.name)) done();
+        if (
+          await act(
+            () => api("/admin/approve", { id: r.id, code: code.trim(), role }),
+            pick("已批准 ", "Approved ") + r.name,
+          )
+        )
+          done();
       }}
     >
       <div className="line">
@@ -532,19 +711,31 @@ function Approve({ r, done }: { r: Request; done: () => void }) {
           aria-label={pick("配对码", "Pairing code")}
           placeholder={pick("8 位配对码", "8-digit code")}
           value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+          onChange={(e) =>
+            setCode(e.target.value.replace(/\D/g, "").slice(0, 8))
+          }
         />
         <Choice<Role>
           label={pick("权限", "Access")}
           value={role}
           // A temporary device never administers anything.
-          options={(r.temporary ? (["write", "read"] as Role[]) : (["write", "read", "admin"] as Role[])).map((x) => [x, roleName(x)])}
+          options={(r.temporary
+            ? (["write", "read"] as Role[])
+            : (["write", "read", "admin"] as Role[])
+          ).map((x) => [x, roleName(x)])}
           onChange={setRole}
         />
         <button className="primary" disabled={busy || code.length !== 8}>
           {pick("批准", "Approve")}
         </button>
-        <button type="button" className="subtle danger" disabled={busy} onClick={async () => (await act(() => api("/admin/deny", { id: r.id }))) && done()}>
+        <button
+          type="button"
+          className="subtle danger"
+          disabled={busy}
+          onClick={async () =>
+            (await act(() => api("/admin/deny", { id: r.id }))) && done()
+          }
+        >
           {pick("拒绝", "Deny")}
         </button>
       </div>
@@ -566,20 +757,42 @@ function AI() {
   const [config, setConfig] = useState<Config>();
   const shown = config ?? saved;
   if (!shown) return error ? <Quiet>{error}</Quiet> : null;
-  return <AIForm key={JSON.stringify(shown)} saved={shown} update={setConfig} />;
+  return (
+    <AIForm key={JSON.stringify(shown)} saved={shown} update={setConfig} />
+  );
 }
-function AIForm({ saved, update }: { saved: Config; update: (c: Config) => void }) {
+function AIForm({
+  saved,
+  update,
+}: {
+  saved: Config;
+  update: (c: Config) => void;
+}) {
   const [f, set] = useState(saved);
   const [keys, setKeys] = useState({ todayKey: "", chatKey: "" });
   const [busy, act] = useAct();
   const patch = (p: Partial<Config>) => set({ ...f, ...p });
-  const editable = ["todayEnabled", "time", "timezone", "language", "modules", "todayModel", "chatModel"] as const;
+  const editable = [
+    "todayEnabled",
+    "time",
+    "timezone",
+    "language",
+    "modules",
+    "todayModel",
+    "chatModel",
+  ] as const;
   const changed: Record<string, unknown> = {};
-  for (const k of editable) if (JSON.stringify(f[k]) !== JSON.stringify(saved[k])) changed[k] = f[k];
-  for (const k of ["todayKey", "chatKey"] as const) if (keys[k]) changed[k] = keys[k].trim();
-  const zones = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  for (const k of editable)
+    if (JSON.stringify(f[k]) !== JSON.stringify(saved[k])) changed[k] = f[k];
+  for (const k of ["todayKey", "chatKey"] as const)
+    if (keys[k]) changed[k] = keys[k].trim();
+  const zones =
+    typeof Intl.supportedValuesOf === "function"
+      ? Intl.supportedValuesOf("timeZone")
+      : [];
   const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const send = (body: object, done: string) => act(async () => update(await api<Config>("/admin/config", body)), done);
+  const send = (body: object, done: string) =>
+    act(async () => update(await api<Config>("/admin/config", body)), done);
   const keyLine = (k: "todayKey" | "chatKey", isSet: boolean) => (
     <div className="line key">
       <label>
@@ -589,13 +802,21 @@ function AIForm({ saved, update }: { saved: Config; update: (c: Config) => void 
           type="password"
           autoComplete="off"
           spellCheck={false}
-          placeholder={isSet ? pick("已设置，输入以更换", "Set. Type to replace.") : pick("未设置", "Not set")}
+          placeholder={
+            isSet
+              ? pick("已设置，输入以更换", "Set. Type to replace.")
+              : pick("未设置", "Not set")
+          }
           value={keys[k]}
           onChange={(e) => setKeys({ ...keys, [k]: e.target.value })}
         />
       </label>
       {isSet && (
-        <Sure ask={pick("确认清除", "Clear key")} disabled={busy} onSure={() => send({ [k]: "" }, pick("已清除密钥", "Key cleared"))}>
+        <Sure
+          ask={pick("确认清除", "Clear key")}
+          disabled={busy}
+          onSure={() => send({ [k]: "" }, pick("已清除密钥", "Key cleared"))}
+        >
           {pick("清除", "Clear")}
         </Sure>
       )}
@@ -610,14 +831,30 @@ function AIForm({ saved, update }: { saved: Config; update: (c: Config) => void 
       }}
     >
       <Group title={pick("今日简报", "Daily brief")}>
-        <Switch label={pick("每天自动生成", "Write one every day")} checked={f.todayEnabled} onChange={(todayEnabled) => patch({ todayEnabled })} />
+        <Switch
+          label={pick("每天自动生成", "Write one every day")}
+          checked={f.todayEnabled}
+          onChange={(todayEnabled) => patch({ todayEnabled })}
+        />
         <div className="line">
           <span>{pick("时间", "Time")}</span>
-          <input type="time" className="field" aria-label={pick("时间", "Time")} required value={f.time} onChange={(e) => patch({ time: e.target.value })} />
+          <input
+            type="time"
+            className="field"
+            aria-label={pick("时间", "Time")}
+            required
+            value={f.time}
+            onChange={(e) => patch({ time: e.target.value })}
+          />
         </div>
         <div className="line">
           <span>{pick("时区", "Time zone")}</span>
-          <select className="field" aria-label={pick("时区", "Time zone")} value={f.timezone} onChange={(e) => patch({ timezone: e.target.value })}>
+          <select
+            className="field"
+            aria-label={pick("时区", "Time zone")}
+            value={f.timezone}
+            onChange={(e) => patch({ timezone: e.target.value })}
+          >
             {[...new Set([f.timezone, mine, ...zones])].map((z) => (
               <option key={z}>{z}</option>
             ))}
@@ -625,27 +862,61 @@ function AIForm({ saved, update }: { saved: Config; update: (c: Config) => void 
         </div>
         <div className="line">
           <span>{pick("语言", "Language")}</span>
-          <Choice label={pick("简报语言", "Brief language")} value={f.language} options={[["zh", "中文"], ["en", "English"]]} onChange={(language) => patch({ language })} />
+          <Choice
+            label={pick("简报语言", "Brief language")}
+            value={f.language}
+            options={[
+              ["zh", "中文"],
+              ["en", "English"],
+            ]}
+            onChange={(language) => patch({ language })}
+          />
         </div>
         <fieldset className="modules">
           <legend>{pick("AI 可以读取", "The AI can read")}</legend>
           {Object.entries(moduleNames).map(([m, name]) => (
             <label key={m}>
-              <input type="checkbox" checked={f.modules.includes(m)} onChange={(e) => patch({ modules: e.target.checked ? [...f.modules, m] : f.modules.filter((x) => x !== m) })} />
+              <input
+                type="checkbox"
+                checked={f.modules.includes(m)}
+                onChange={(e) =>
+                  patch({
+                    modules: e.target.checked
+                      ? [...f.modules, m]
+                      : f.modules.filter((x) => x !== m),
+                  })
+                }
+              />
               {pick(...name)}
             </label>
           ))}
         </fieldset>
         <div className="line">
           <span>{pick("模型", "Model")}</span>
-          <input className="field" aria-label={pick("简报模型", "Brief model")} spellCheck={false} autoCapitalize="off" required value={f.todayModel} onChange={(e) => patch({ todayModel: e.target.value.trim() })} />
+          <input
+            className="field"
+            aria-label={pick("简报模型", "Brief model")}
+            spellCheck={false}
+            autoCapitalize="off"
+            required
+            value={f.todayModel}
+            onChange={(e) => patch({ todayModel: e.target.value.trim() })}
+          />
         </div>
         {keyLine("todayKey", f.todayKeySet)}
       </Group>
       <Group title={pick("对话", "Chat")}>
         <div className="line">
           <span>{pick("模型", "Model")}</span>
-          <input className="field" aria-label={pick("对话模型", "Chat model")} spellCheck={false} autoCapitalize="off" required value={f.chatModel} onChange={(e) => patch({ chatModel: e.target.value.trim() })} />
+          <input
+            className="field"
+            aria-label={pick("对话模型", "Chat model")}
+            spellCheck={false}
+            autoCapitalize="off"
+            required
+            value={f.chatModel}
+            onChange={(e) => patch({ chatModel: e.target.value.trim() })}
+          />
         </div>
         {keyLine("chatKey", f.chatKeySet)}
       </Group>
@@ -681,7 +952,9 @@ function AIForm({ saved, update }: { saved: Config; update: (c: Config) => void 
 
 function Activity() {
   const { now } = useApp();
-  const [log, reload, error] = useLoad<{ events: { at: number; event: string; device: string }[] }>("/admin/audit");
+  const [log, reload, error] = useLoad<{
+    events: { at: number; event: string; device: string }[];
+  }>("/admin/audit");
   const [devices] = useLoad<{ devices: Device[] }>("/admin/devices");
   const [busy, act] = useAct();
   const names: Record<string, string> = {
@@ -700,7 +973,9 @@ function Activity() {
     "today.scheduled": pick("自动生成简报", "Wrote the daily brief"),
     "today.failed": pick("简报生成失败", "Brief failed"),
   };
-  const who = (id: string) => devices?.devices.find((d) => d.id === id)?.name ?? (/^[0-9a-f-]{36}$/.test(id) ? pick("已移除的设备", "Removed device") : id);
+  const who = (id: string) =>
+    devices?.devices.find((d) => d.id === id)?.name ??
+    (/^[0-9a-f-]{36}$/.test(id) ? pick("已移除的设备", "Removed device") : id);
   return (
     <>
       <Group>
@@ -709,14 +984,27 @@ function Activity() {
             {pick("备份", "Backup")}
             <small>{pick("保存在服务器上", "Kept on the server")}</small>
           </span>
-          <button className="primary" disabled={busy} onClick={() => act(() => api("/admin/backup", {}, { timeout: 300000 }), pick("备份完成", "Backed up")).then(reload)}>
-            {busy ? pick("正在备份", "Backing up") : pick("立即备份", "Back up now")}
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={() =>
+              act(
+                () => api("/admin/backup", {}, { timeout: 300000 }),
+                pick("备份完成", "Backed up"),
+              ).then(reload)
+            }
+          >
+            {busy
+              ? pick("正在备份", "Backing up")
+              : pick("立即备份", "Back up now")}
           </button>
         </div>
       </Group>
       <Group title={pick("记录", "Activity")}>
         {error && !log && <Quiet>{error}</Quiet>}
-        {log && !log.events.length && <Quiet>{pick("还没有记录", "Nothing yet")}</Quiet>}
+        {log && !log.events.length && (
+          <Quiet>{pick("还没有记录", "Nothing yet")}</Quiet>
+        )}
         <ul className="log">
           {[...(log?.events ?? [])]
             .sort((a, b) => b.at - a.at)

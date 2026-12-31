@@ -53,7 +53,12 @@ export const lines = (text: string) =>
     .filter(Boolean);
 export function addDaily(engine: Engine, day: string, text: string) {
   lines(text).forEach((title, i) =>
-    engine.put("daily", { id: uid(), day, title, created: Date.now() + i } as DailyItem),
+    engine.put("daily", {
+      id: uid(),
+      day,
+      title,
+      created: Date.now() + i,
+    } as DailyItem),
   );
 }
 const open = (r: DailyItem) => !r.deleted && !r.forwarded && !r.converted;
@@ -62,11 +67,18 @@ export function moveDaily(engine: Engine, id: string, day: string) {
   const row = engine.get<DailyItem>("daily", id);
   if (!row || !open(row) || row.done || row.day === day) return;
   if (day > row.day)
-    engine.put("daily", { ...row, id: uid(), sourceId: id, forwarded: day } as DailyItem);
+    engine.put("daily", {
+      ...row,
+      id: uid(),
+      sourceId: id,
+      forwarded: day,
+    } as DailyItem);
   else {
     const before = engine
       .list<DailyItem>("daily")
-      .find((r) => r.sourceId === id && r.day === day && r.forwarded === row.day);
+      .find(
+        (r) => r.sourceId === id && r.day === day && r.forwarded === row.day,
+      );
     if (before) engine.remove("daily", before.id);
   }
   engine.change<DailyItem>("daily", id, (r) => void (r.day = day));
@@ -121,10 +133,24 @@ export const typeOf = (kind: Kind) =>
   })[kind];
 export function trashed(engine: Engine): Trashed[] {
   const out: Trashed[] = [];
-  for (const kind of ["tasks", "notes", "boards", "schedule", "loans", "daily", "items"] as const)
+  for (const kind of [
+    "tasks",
+    "notes",
+    "boards",
+    "schedule",
+    "loans",
+    "daily",
+    "items",
+  ] as const)
     for (const row of engine.list<Entity>(kind))
       if (row.deleted)
-        out.push({ kind, id: row.id, name: nameOf(kind, row), at: row.deleted, type: typeOf(kind) });
+        out.push({
+          kind,
+          id: row.id,
+          name: nameOf(kind, row),
+          at: row.deleted,
+          type: typeOf(kind),
+        });
   return out.sort((a, b) => b.at - a.at);
 }
 /** Gone for good, with its files and whatever pointed at it. */

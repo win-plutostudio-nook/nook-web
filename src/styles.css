@@ -8,7 +8,8 @@
   font-family: Xiaolai;
   src: url(/fonts/NookHand.woff2) format("woff2");
   font-display: swap;
-  unicode-range: U+2000-206F, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
+  unicode-range:
+    U+2000-206F, U+2E80-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF;
 }
 :root {
   --font-system:
@@ -139,7 +140,12 @@ body {
 }
 [data-theme="dark"] body {
   background:
-    radial-gradient(ellipse 38% 48% at 86% 8%, #d99a7448 0%, #a8685222 45%, transparent 80%),
+    radial-gradient(
+      ellipse 38% 48% at 86% 8%,
+      #d99a7448 0%,
+      #a8685222 45%,
+      transparent 80%
+    ),
     radial-gradient(ellipse 44% 60% at 0% 40%, #6c4f6a40 0%, transparent 75%),
     linear-gradient(160deg, #262124 0%, #1d1a1c 50%, #221d1f 100%);
 }
@@ -335,7 +341,8 @@ select.field {
   padding-right: 30px;
   text-overflow: ellipsis;
   background-image:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
   background-size: 5px 5px;
   background-position:
     right 16px center,
@@ -561,7 +568,7 @@ option {
   border-color: var(--accent-ink);
   background: conic-gradient(var(--accent) 0 50%, transparent 0);
 }
-.tick path {
+.tick i path {
   fill: none;
   stroke: var(--on-accent);
   stroke-width: 1.9;
@@ -578,7 +585,7 @@ option {
   border-color: transparent;
   background: var(--accent);
 }
-.tick[aria-checked="true"] path {
+.tick[aria-checked="true"] i path {
   stroke-dashoffset: 0;
 }
 
@@ -595,7 +602,8 @@ option {
 .view {
   min-width: 0;
   min-height: 0;
-  padding: 0 calc(var(--pad) + env(safe-area-inset-right)) 0 calc(var(--pad) + env(safe-area-inset-left));
+  padding: 0 calc(var(--pad) + env(safe-area-inset-right)) 0
+    calc(var(--pad) + env(safe-area-inset-left));
 }
 .page {
   height: 100%;
@@ -664,7 +672,8 @@ h3 {
 .dock {
   position: relative;
   z-index: 3;
-  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   border-top: 1px solid var(--line);
 }
 .dock nav {
@@ -1084,6 +1093,7 @@ dialog[data-leaving]::backdrop {
   text-underline-offset: 3px;
 }
 .md-table {
+  margin: 8px 0;
   overflow: auto;
 }
 .md table {
@@ -1142,7 +1152,8 @@ dialog[data-leaving]::backdrop {
 }
 .entry .words > span {
   max-width: fit-content;
-  background: linear-gradient(currentColor, currentColor) 0 54% / 0 1.5px no-repeat;
+  background: linear-gradient(currentColor, currentColor) 0 54% / 0 1.5px
+    no-repeat;
   transition:
     background-size 0.24s var(--ease),
     color 0.2s;
@@ -1227,7 +1238,8 @@ dialog[data-leaving]::backdrop {
 }
 .task-line .words > span {
   max-width: fit-content;
-  background: linear-gradient(currentColor, currentColor) 0 54% / 0 1.5px no-repeat;
+  background: linear-gradient(currentColor, currentColor) 0 54% / 0 1.5px
+    no-repeat;
   transition: background-size 0.2s var(--ease);
 }
 .task-line.going {
@@ -1273,7 +1285,8 @@ dialog[data-leaving]::backdrop {
   flex: none;
   width: 36px;
   height: 24px;
-  background: linear-gradient(var(--faint), var(--faint)) center / 4px 100% no-repeat;
+  background: linear-gradient(var(--faint), var(--faint)) center / 4px 100%
+    no-repeat;
 }
 .running .bar {
   background-image: linear-gradient(var(--accent-ink), var(--accent-ink));
@@ -1438,7 +1451,9 @@ dialog[data-leaving]::backdrop {
   padding: 11px 13px;
   border-radius: 14px;
   background: var(--card);
-  box-shadow: 0 0 0 1px var(--edge), 0 1px 2px #1a20120d;
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 1px 2px #1a20120d;
 }
 .card > span {
   line-height: 1.5;
@@ -2180,7 +2195,7 @@ dialog[data-leaving]::backdrop {
   flex: 0 1 auto;
   max-width: 66%;
 }
-.line:has(> .field) > span:first-child {
+.line:has(> :is(.field, .tabs)) > span:first-child {
   flex-basis: 4em;
 }
 .line b {
@@ -2200,7 +2215,9 @@ dialog[data-leaving]::backdrop {
   padding: 4px 0 12px;
 }
 .key label {
+  white-space: nowrap;
   flex: 1 1 14em;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2208,6 +2225,7 @@ dialog[data-leaving]::backdrop {
 }
 .key .field {
   flex: 0 1 17em;
+  min-width: 0;
 }
 .pin-form {
   display: flex;
@@ -2369,7 +2387,8 @@ dialog[data-leaving]::backdrop {
   align-items: center;
   justify-content: safe center;
   gap: 22px;
-  padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
+  padding: max(20px, env(safe-area-inset-top)) 18px
+    max(20px, env(safe-area-inset-bottom));
 }
 .gate .brand {
   font-size: 27px;
@@ -2915,6 +2934,20 @@ dialog[data-leaving]::backdrop {
 @media (max-width: 859.9px) {
   .only-wide {
     display: none !important;
+  }
+  [type="date"].field {
+    width: 9.4em;
+    padding-inline: 10px 6px;
+  }
+  [type="time"].field {
+    width: 6.4em;
+    padding-inline: 10px 6px;
+  }
+  .calendar .page-head .row {
+    gap: 0;
+  }
+  .calendar .page-head .row .subtle {
+    padding-inline: 8px;
   }
   /* The stage names above already say where this is. */
   .column h2 {

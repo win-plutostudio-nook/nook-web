@@ -284,7 +284,10 @@ export class Engine {
     this.soon();
   }
   /** Edits left behind by an earlier pairing of this same browser. */
-  async adopt(rows: Pending[], file: (id: string) => Promise<string | undefined>) {
+  async adopt(
+    rows: Pending[],
+    file: (id: string) => Promise<string | undefined>,
+  ) {
     for (const p of rows) {
       const k = keyOf(p);
       if (this.pending.has(k)) continue;
@@ -421,7 +424,10 @@ export class Engine {
       await this.flush();
       this.setStatus({ state: "idle", at });
       // Edited after the last batch was gathered.
-      if (this.canEdit && [...this.pending.values()].some((p) => this.sendable(p)))
+      if (
+        this.canEdit &&
+        [...this.pending.values()].some((p) => this.sendable(p))
+      )
         this.soon();
     } catch (e) {
       if (this.stopped || this.status.state === "full") return;

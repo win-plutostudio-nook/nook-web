@@ -1,10 +1,28 @@
-import { ArrowLeft, ArrowUp, Eye, NotebookPen, Pencil, Pin, PinOff, Search, Trash2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  Eye,
+  NotebookPen,
+  Pencil,
+  Pin,
+  PinOff,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useApp, useRows } from "../app";
 import { AddFile, addFiles, dropFiles, FileList } from "../Files";
 import { pick } from "../i18n";
 import Markdown, { flip } from "../Markdown";
-import { localDay, monthDay, note, time, type Attachment, type Note } from "../model";
+import {
+  localDay,
+  monthDay,
+  note,
+  time,
+  type Attachment,
+  type Note,
+} from "../model";
 import { go } from "../nav";
 import { digest, excerpt } from "../noteDigest";
 import { live, setDeleted } from "../rows";
@@ -21,20 +39,31 @@ export default function Notes({ id }: { id?: string }) {
   const [tag, setTag] = useState<string>();
   const needle = useDeferredValue(query.trim().toLowerCase());
   const notes = useMemo(
-    () => live(rows).sort((a, b) => +b.pinned - +a.pinned || b.updated - a.updated),
+    () =>
+      live(rows).sort((a, b) => +b.pinned - +a.pinned || b.updated - a.updated),
     [rows],
   );
   const tags = useMemo(() => {
     const seen = new Map<string, number>();
-    for (const n of notes) for (const t of new Set(tagsOf(n))) seen.set(t, (seen.get(t) ?? 0) + 1);
-    return [...seen].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([t]) => t);
+    for (const n of notes)
+      for (const t of new Set(tagsOf(n))) seen.set(t, (seen.get(t) ?? 0) + 1);
+    return [...seen]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 24)
+      .map(([t]) => t);
   }, [notes]);
   const chosenTag = tag && tags.includes(tag) ? tag : undefined;
   const shown = notes.filter(
     (n) =>
       (!chosenTag || tagsOf(n).includes(chosenTag)) &&
       (!needle ||
-        ((n.title ?? "") + "\n" + n.body + "\n" + n.files.map((f) => f.name).join("\n"))
+        (
+          (n.title ?? "") +
+          "\n" +
+          n.body +
+          "\n" +
+          n.files.map((f) => f.name).join("\n")
+        )
           .toLowerCase()
           .includes(needle)),
   );
@@ -59,7 +88,11 @@ export default function Notes({ id }: { id?: string }) {
             onChange={(e) => setQuery(e.target.value)}
           />
           {query && (
-            <button className="icon" aria-label={pick("清除", "Clear")} onClick={() => setQuery("")}>
+            <button
+              className="icon"
+              aria-label={pick("清除", "Clear")}
+              onClick={() => setQuery("")}
+            >
               <X size={15} />
             </button>
           )}
@@ -82,11 +115,18 @@ export default function Notes({ id }: { id?: string }) {
             const { name } = digest(n);
             return (
               <li key={n.id}>
-                <button aria-current={n.id === id || undefined} onClick={() => go("notes", n.id)}>
+                <button
+                  aria-current={n.id === id || undefined}
+                  onClick={() => go("notes", n.id)}
+                >
                   <b>{name}</b>
                   <time>
-                    {n.pinned && <Pin size={13} aria-label={pick("已置顶", "Pinned")} />}
-                    {localDay(n.updated) === localDay(now) ? time(n.updated) : monthDay(n.updated, now)}
+                    {n.pinned && (
+                      <Pin size={13} aria-label={pick("已置顶", "Pinned")} />
+                    )}
+                    {localDay(n.updated) === localDay(now)
+                      ? time(n.updated)
+                      : monthDay(n.updated, now)}
                   </time>
                   <span>{excerpt(n, needle)}</span>
                 </button>
@@ -106,7 +146,9 @@ export default function Notes({ id }: { id?: string }) {
         {open ? (
           <Reader key={open.id} n={open} />
         ) : (
-          <Quiet icon={<NotebookPen size={26} />}>{pick("选择一条随记", "Choose a note")}</Quiet>
+          <Quiet icon={<NotebookPen size={26} />}>
+            {pick("选择一条随记", "Choose a note")}
+          </Quiet>
         )}
       </div>
     </div>
@@ -170,7 +212,11 @@ function Composer() {
             keep({ ...latest, files: [...latest.files, ...f] });
           }}
         />
-        <button className="primary round" disabled={!ready} aria-label={pick("保存随记", "Save note")}>
+        <button
+          className="primary round"
+          disabled={!ready}
+          aria-label={pick("保存随记", "Save note")}
+        >
           <ArrowUp size={18} />
         </button>
       </div>
@@ -190,13 +236,19 @@ function Reader({ n }: { n: Note }) {
     });
   function trash() {
     setDeleted(engine, "notes", n.id);
-    toast(pick("已移至回收站", "Moved to trash"), () => setDeleted(engine, "notes", n.id, false));
+    toast(pick("已移至回收站", "Moved to trash"), () =>
+      setDeleted(engine, "notes", n.id, false),
+    );
     go("notes", undefined, true);
   }
   return (
     <>
       <header className="note-head">
-        <button className="icon only-narrow" aria-label={pick("返回", "Back")} onClick={() => go("notes", undefined, true)}>
+        <button
+          className="icon only-narrow"
+          aria-label={pick("返回", "Back")}
+          onClick={() => go("notes", undefined, true)}
+        >
           <ArrowLeft size={20} />
         </button>
         <time>
@@ -208,13 +260,26 @@ function Reader({ n }: { n: Note }) {
             <button
               className="icon"
               aria-pressed={n.pinned}
-              aria-label={n.pinned ? pick("取消置顶", "Unpin") : pick("置顶", "Pin")}
+              aria-label={
+                n.pinned ? pick("取消置顶", "Unpin") : pick("置顶", "Pin")
+              }
               title={n.pinned ? pick("取消置顶", "Unpin") : pick("置顶", "Pin")}
-              onClick={() => engine.change<Note>("notes", n.id, (x) => void (x.pinned = !x.pinned))}
+              onClick={() =>
+                engine.change<Note>(
+                  "notes",
+                  n.id,
+                  (x) => void (x.pinned = !x.pinned),
+                )
+              }
             >
               {n.pinned ? <PinOff size={18} /> : <Pin size={18} />}
             </button>
-            <button className="icon" aria-label={pick("移至回收站", "Move to trash")} title={pick("移至回收站", "Move to trash")} onClick={trash}>
+            <button
+              className="icon"
+              aria-label={pick("移至回收站", "Move to trash")}
+              title={pick("移至回收站", "Move to trash")}
+              onClick={trash}
+            >
               <Trash2 size={18} />
             </button>
             <button
@@ -233,7 +298,8 @@ function Reader({ n }: { n: Note }) {
         className="scroll note-body"
         ref={scroll}
         onDoubleClick={(e) => {
-          if (edit && !writing && !(e.target as Element).closest("button,a")) write(true);
+          if (edit && !writing && !(e.target as Element).closest("button,a"))
+            write(true);
         }}
       >
         {writing ? (
@@ -264,7 +330,11 @@ function Reader({ n }: { n: Note }) {
             {n.title && <h2 className="note-title">{n.title}</h2>}
             <Markdown
               body={n.body}
-              onFlip={edit ? (at) => change((x) => void (x.body = flip(x.body, at))) : undefined}
+              onFlip={
+                edit
+                  ? (at) => change((x) => void (x.body = flip(x.body, at)))
+                  : undefined
+              }
             />
           </>
         )}
@@ -273,7 +343,10 @@ function Reader({ n }: { n: Note }) {
           remove={
             edit
               ? (f) => {
-                  change((x) => void (x.files = x.files.filter((y) => y.id !== f.id)));
+                  change(
+                    (x) =>
+                      void (x.files = x.files.filter((y) => y.id !== f.id)),
+                  );
                   dropFiles(app, [f]);
                 }
               : undefined

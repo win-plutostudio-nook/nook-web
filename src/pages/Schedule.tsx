@@ -1,4 +1,15 @@
-import { Bell, CalendarDays, Check, ChevronLeft, ChevronRight, HandCoins, Plus, Repeat as Loop, SquareCheck, Trash2 } from "lucide-react";
+import {
+  Bell,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  HandCoins,
+  Plus,
+  Repeat as Loop,
+  SquareCheck,
+  Trash2,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useApp, useRows, useVersion } from "../app";
 import { money, outstanding } from "../finance";
@@ -18,8 +29,27 @@ import {
 import { go } from "../nav";
 import { conflicts, currentSlot, editEntry, occurrences } from "../planner";
 import { live, setDeleted } from "../rows";
-import { Choice, Grow, Quiet, Sheet, Switch, Tabs, Tick, useLeave } from "../ui";
-import { addDays, dayLabel, monthLabel, monthShift, monthStart, repeatLabel, unitLabel, weekday, weekStart } from "../when";
+import {
+  Choice,
+  Grow,
+  Quiet,
+  Sheet,
+  Switch,
+  Tabs,
+  Tick,
+  useLeave,
+} from "../ui";
+import {
+  addDays,
+  dayLabel,
+  monthLabel,
+  monthShift,
+  monthStart,
+  repeatLabel,
+  unitLabel,
+  weekday,
+  weekStart,
+} from "../when";
 import { useComplete } from "./complete";
 import { Linked } from "./Linked";
 
@@ -46,8 +76,16 @@ export default function Calendar({ id }: { id?: string }) {
   const loans = useRows<Loan>("loans");
   const [finish, dialog] = useComplete();
   const first = weekStart(month);
-  const days = useMemo(() => Array.from({ length: 42 }, (_, i) => addDays(first, i)), [first]);
-  const weeks = days[35] < monthShift(month, 1) ? 6 : days[28] < monthShift(month, 1) ? 5 : 4;
+  const days = useMemo(
+    () => Array.from({ length: 42 }, (_, i) => addDays(first, i)),
+    [first],
+  );
+  const weeks =
+    days[35] < monthShift(month, 1)
+      ? 6
+      : days[28] < monthShift(month, 1)
+        ? 5
+        : 4;
   const grid = days.slice(0, weeks * 7);
   const last = grid.at(-1)!;
   const marks = useMemo(() => {
@@ -56,7 +94,11 @@ export default function Calendar({ id }: { id?: string }) {
     for (const o of occurrences(entries, first, last)) {
       const end = o.endDay && o.endDay > o.day ? o.endDay : o.day;
       // An event over several days shows on each of them.
-      for (let d = o.day < first ? first : o.day; d <= end && d <= last; d = addDays(d, 1))
+      for (
+        let d = o.day < first ? first : o.day;
+        d <= end && d <= last;
+        d = addDays(d, 1)
+      )
         add({
           key: o.entry.id + o.slot + d,
           day: d,
@@ -67,7 +109,10 @@ export default function Calendar({ id }: { id?: string }) {
           late: o.entry.kind === "reminder" && o.day < today,
           repeats: !!o.entry.repeat,
           open: () => open({ kind: "event", id: o.entry.id }),
-          tick: o.entry.kind === "reminder" && !o.projected ? () => finish(o.entry) : undefined,
+          tick:
+            o.entry.kind === "reminder" && !o.projected
+              ? () => finish(o.entry)
+              : undefined,
         });
     }
     for (const t of tasks)
@@ -83,7 +128,9 @@ export default function Calendar({ id }: { id?: string }) {
           tick: () => {
             const before = t.stage;
             engine.change<Task>("tasks", t.id, (x) => move(x, "done"));
-            toast(pick("已完成", "Completed"), () => engine.change<Task>("tasks", t.id, (x) => move(x, before)));
+            toast(pick("已完成", "Completed"), () =>
+              engine.change<Task>("tasks", t.id, (x) => move(x, before)),
+            );
           },
         });
     for (const l of live(loans))
@@ -98,7 +145,8 @@ export default function Calendar({ id }: { id?: string }) {
             late: i.day < today,
             open: () => open({ kind: "loan", id: l.id }),
           });
-    for (const list of out.values()) list.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+    for (const list of out.values())
+      list.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
     return out;
   }, [entries, tasks, loans, first, last, today, Math.floor(now / 60000)]);
   function show(next: string) {
@@ -117,20 +165,43 @@ export default function Calendar({ id }: { id?: string }) {
     <div className="page calendar">
       <header className="page-head">
         <h1>
-          {pick(+no + "月", monthLabel(month))} <span>{year}</span>
+          {pick(
+            <>{+no}月</>,
+            <>
+              <b className="only-wide">{monthLabel(month)}</b>
+              <b className="only-narrow">{monthLabel(month).slice(0, 3)}</b>
+            </>,
+          )}{" "}
+          <span>{year}</span>
         </h1>
         <div className="row">
-          <button className="icon" aria-label={pick("上月", "Previous month")} onClick={() => step(-1)}>
+          <button
+            className="icon"
+            aria-label={pick("上月", "Previous month")}
+            onClick={() => step(-1)}
+          >
             <ChevronLeft size={20} />
           </button>
-          <button className="subtle" disabled={day === today} onClick={() => show(today)}>
+          <button
+            className="subtle"
+            disabled={day === today}
+            onClick={() => show(today)}
+          >
             {pick("今天", "Today")}
           </button>
-          <button className="icon" aria-label={pick("下月", "Next month")} onClick={() => step(1)}>
+          <button
+            className="icon"
+            aria-label={pick("下月", "Next month")}
+            onClick={() => step(1)}
+          >
             <ChevronRight size={20} />
           </button>
           {edit && (
-            <button className="primary round" aria-label={pick("新建日程", "New event")} onClick={() => open({ kind: "event", day })}>
+            <button
+              className="primary round"
+              aria-label={pick("新建日程", "New event")}
+              onClick={() => open({ kind: "event", day })}
+            >
               <Plus size={19} />
             </button>
           )}
@@ -143,27 +214,45 @@ export default function Calendar({ id }: { id?: string }) {
               <span key={n}>{current() === "zh" ? n.slice(1) : n}</span>
             ))}
           </div>
-          <div className="month-grid" key={month} data-turn={turn} style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}>
+          <div
+            className="month-grid"
+            key={month}
+            data-turn={turn}
+            style={{ gridTemplateRows: `repeat(${weeks}, minmax(0, 1fr))` }}
+          >
             {grid.map((d) => {
               const rows = marks.get(d) ?? [];
               return (
                 <button
                   key={d}
-                  className={"cell" + (d.slice(0, 7) === month.slice(0, 7) ? "" : " other")}
+                  className={
+                    "cell" +
+                    (d.slice(0, 7) === month.slice(0, 7) ? "" : " other")
+                  }
                   aria-pressed={d === day}
                   aria-current={d === today ? "date" : undefined}
-                  aria-label={dayLabel(d, now) + (rows.length ? " " + rows.length : "")}
+                  aria-label={
+                    dayLabel(d, now) + (rows.length ? " " + rows.length : "")
+                  }
                   onClick={() => show(d)}
                 >
                   <b>{+d.slice(8)}</b>
                   <span className="dots" aria-hidden>
                     {rows.slice(0, 4).map((m) => (
-                      <i key={m.key} data-kind={m.kind} data-late={m.late || undefined} />
+                      <i
+                        key={m.key}
+                        data-kind={m.kind}
+                        data-late={m.late || undefined}
+                      />
                     ))}
                   </span>
                   <span className="lines" aria-hidden>
                     {rows.slice(0, 3).map((m) => (
-                      <em key={m.key} data-kind={m.kind} data-late={m.late || undefined}>
+                      <em
+                        key={m.key}
+                        data-kind={m.kind}
+                        data-late={m.late || undefined}
+                      >
                         {m.time && <small>{m.time}</small>} {m.name}
                       </em>
                     ))}
@@ -174,7 +263,11 @@ export default function Calendar({ id }: { id?: string }) {
             })}
           </div>
         </section>
-        <section className="panel day scroll" key={day} aria-label={dayLabel(day, now)}>
+        <section
+          className="panel day scroll"
+          key={day}
+          aria-label={dayLabel(day, now)}
+        >
           <h2>
             <b>{+day.slice(8)}</b>
             <span>
@@ -187,7 +280,13 @@ export default function Calendar({ id }: { id?: string }) {
             {list.map((m) => (
               <li key={m.key} className="mark">
                 {m.tick ? (
-                  <Tick done={false} square={m.kind === "task"} disabled={!edit} label={pick("完成 ", "Complete ") + m.name} onClick={m.tick} />
+                  <Tick
+                    done={false}
+                    square={m.kind === "task"}
+                    disabled={!edit}
+                    label={pick("完成 ", "Complete ") + m.name}
+                    onClick={m.tick}
+                  />
                 ) : m.kind === "loan" ? (
                   <HandCoins size={17} aria-hidden />
                 ) : m.kind === "reminder" ? (
@@ -198,8 +297,12 @@ export default function Calendar({ id }: { id?: string }) {
                 <button className="words" onClick={m.open}>
                   <span>{m.name}</span>
                   <small data-late={m.late || undefined}>
-                    {m.note ?? ([m.time, m.end].filter(Boolean).join(" – ") || pick("全天", "All day"))}
-                    {m.repeats && <Loop size={12} aria-label={pick("重复", "Repeats")} />}
+                    {m.note ??
+                      ([m.time, m.end].filter(Boolean).join(" – ") ||
+                        pick("全天", "All day"))}
+                    {m.repeats && (
+                      <Loop size={12} aria-label={pick("重复", "Repeats")} />
+                    )}
                   </small>
                 </button>
               </li>
@@ -213,14 +316,34 @@ export default function Calendar({ id }: { id?: string }) {
 }
 
 const units: Repeat["unit"][] = ["day", "week", "month", "year"];
-export function EventSheet({ id, day, close }: { id?: string; day?: string; close: () => void }) {
+export function EventSheet({
+  id,
+  day,
+  close,
+}: {
+  id?: string;
+  day?: string;
+  close: () => void;
+}) {
   const { engine, edit, today, toast, now } = useApp();
   useVersion();
   const row = id ? engine.get<ScheduleEntry>("schedule", id) : undefined;
   const [start] = useState(() => {
     if (row) {
-      const { title, body, day, time, endDay, endTime, minutesBefore } = currentSlot(row);
-      return { kind: row.kind, title, body, day, time, endDay, endTime, minutesBefore, repeat: row.repeat, noteIds: row.noteIds };
+      const { title, body, day, time, endDay, endTime, minutesBefore } =
+        currentSlot(row);
+      return {
+        kind: row.kind,
+        title,
+        body,
+        day,
+        time,
+        endDay,
+        endTime,
+        minutesBefore,
+        repeat: row.repeat,
+        noteIds: row.noteIds,
+      };
     }
     return {
       kind: "event" as ScheduleEntry["kind"],
@@ -241,10 +364,13 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
   const leave = useLeave();
   if (id && (!row || row.deleted)) return null;
   const patch = (p: Partial<typeof f>) => set({ ...f, ...p });
-  const dirty = JSON.stringify(f) !== JSON.stringify(start) || once !== !!row?.once;
+  const dirty =
+    JSON.stringify(f) !== JSON.stringify(start) || once !== !!row?.once;
   const badEnd =
     (!!f.endDay && f.endDay < f.day) ||
-    (!!f.endTime && !(f.endDay && f.endDay > f.day) && (!f.time || f.endTime <= f.time));
+    (!!f.endTime &&
+      !(f.endDay && f.endDay > f.day) &&
+      (!f.time || f.endTime <= f.time));
   const badUntil = !!f.repeat?.until && f.repeat.until < f.day;
   const valid = !!f.title.trim() && !!f.day && !badEnd && !badUntil;
   const draft: ScheduleEntry = {
@@ -255,12 +381,18 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
     body: f.body,
     day: f.day,
     time: f.time || undefined,
-    endDay: f.kind === "event" && f.endDay && f.endDay !== f.day ? f.endDay : undefined,
+    endDay:
+      f.kind === "event" && f.endDay && f.endDay !== f.day
+        ? f.endDay
+        : undefined,
     endTime: f.kind === "event" ? f.endTime || undefined : undefined,
     minutesBefore: f.minutesBefore,
     repeat: f.repeat,
   };
-  const clash = f.kind === "event" && f.time && valid && dirty ? conflicts(live(engine.list<ScheduleEntry>("schedule")), draft) : [];
+  const clash =
+    f.kind === "event" && f.time && valid && dirty
+      ? conflicts(live(engine.list<ScheduleEntry>("schedule")), draft)
+      : [];
   function save() {
     if (!valid) return;
     if (row) {
@@ -292,10 +424,20 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
     [1440, pick("提前一天", "1 day before")],
   ];
   const before = f.minutesBefore[0] ?? -1;
-  if (!reminders.some(([m]) => m === before)) reminders.push([before, pick(`提前 ${before} 分钟`, `${before} minutes before`)]);
+  if (!reminders.some(([m]) => m === before))
+    reminders.push([
+      before,
+      pick(`提前 ${before} 分钟`, `${before} minutes before`),
+    ]);
   return (
     <Sheet
-      title={!row ? pick("新建日程", "New event") : f.kind === "event" ? pick("日程", "Event") : pick("提醒", "Reminder")}
+      title={
+        !row
+          ? pick("新建日程", "New event")
+          : f.kind === "event"
+            ? pick("日程", "Event")
+            : pick("提醒", "Reminder")
+      }
       onClose={close}
       dirty={dirty}
       foot={
@@ -306,7 +448,9 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
                 className="subtle danger"
                 onClick={() => {
                   setDeleted(engine, "schedule", row.id);
-                  toast(pick("已移至回收站", "Moved to trash"), () => setDeleted(engine, "schedule", row.id, false));
+                  toast(pick("已移至回收站", "Moved to trash"), () =>
+                    setDeleted(engine, "schedule", row.id, false),
+                  );
                   leave();
                 }}
               >
@@ -321,7 +465,11 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
                 {pick("完成", "Complete")}
               </button>
             )}
-            <button className="primary" disabled={!valid || (!!row && !dirty)} onClick={save}>
+            <button
+              className="primary"
+              disabled={!valid || (!!row && !dirty)}
+              onClick={save}
+            >
               {row ? pick("保存", "Save") : pick("创建", "Create")}
             </button>
           </>
@@ -345,27 +493,54 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
             value={f.kind}
             onChange={(kind) => edit && patch({ kind })}
             options={[
-              { id: "event", name: (<><CalendarDays size={15} /> {pick("日程", "Event")}</>) },
-              { id: "reminder", name: (<><Bell size={15} /> {pick("提醒", "Reminder")}</>) },
+              {
+                id: "event",
+                name: (
+                  <>
+                    <CalendarDays size={15} /> {pick("日程", "Event")}
+                  </>
+                ),
+              },
+              {
+                id: "reminder",
+                name: (
+                  <>
+                    <Bell size={15} /> {pick("提醒", "Reminder")}
+                  </>
+                ),
+              },
             ]}
           />
         )}
         {row?.completed && (
           <small>
-            <SquareCheck size={14} /> {pick("完成于 ", "Completed ") + dayLabel(localDay(row.completed), now)}
+            <SquareCheck size={14} />{" "}
+            {pick("完成于 ", "Completed ") +
+              dayLabel(localDay(row.completed), now)}
           </small>
         )}
         <div className="row wrap">
           <label className="named">
             {f.kind === "event" ? pick("开始", "Starts") : pick("日期", "Date")}
-            <input type="date" className="field" required value={f.day} onChange={(e) => patch({ day: e.target.value })} />
+            <input
+              type="date"
+              className="field"
+              required
+              value={f.day}
+              onChange={(e) => patch({ day: e.target.value })}
+            />
           </label>
           <input
             type="time"
             className="field"
             aria-label={pick("开始时间", "Start time")}
             value={f.time ?? ""}
-            onChange={(e) => patch({ time: e.target.value || undefined, ...(e.target.value ? {} : { endTime: undefined }) })}
+            onChange={(e) =>
+              patch({
+                time: e.target.value || undefined,
+                ...(e.target.value ? {} : { endTime: undefined }),
+              })
+            }
           />
         </div>
         {f.kind === "event" && (
@@ -392,13 +567,33 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
             />
           </div>
         )}
-        {badEnd && <small className="danger">{pick("结束要晚于开始", "The end must be after the start")}</small>}
+        {badEnd && (
+          <small className="danger">
+            {pick("结束要晚于开始", "The end must be after the start")}
+          </small>
+        )}
         <div className="row wrap">
           <Choice
             label={pick("重复", "Repeat")}
             value={f.repeat ? f.repeat.unit : ""}
-            options={[["", pick("不重复", "Doesn’t repeat")], ...units.map((u): [string, string] => [u, repeatLabel({ unit: u, interval: 1 })])]}
-            onChange={(u) => patch({ repeat: u ? { unit: u as Repeat["unit"], interval: f.repeat?.interval ?? 1, ...(f.repeat?.until ? { until: f.repeat.until } : {}) } : undefined })}
+            options={[
+              ["", pick("不重复", "Doesn’t repeat")],
+              ...units.map((u): [string, string] => [
+                u,
+                repeatLabel({ unit: u, interval: 1 }),
+              ]),
+            ]}
+            onChange={(u) =>
+              patch({
+                repeat: u
+                  ? {
+                      unit: u as Repeat["unit"],
+                      interval: f.repeat?.interval ?? 1,
+                      ...(f.repeat?.until ? { until: f.repeat.until } : {}),
+                    }
+                  : undefined,
+              })
+            }
           />
           {f.repeat && (
             <label className="named">
@@ -410,7 +605,17 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
                 min={1}
                 max={999}
                 value={f.repeat.interval}
-                onChange={(e) => patch({ repeat: { ...f.repeat!, interval: Math.min(999, Math.max(1, Math.floor(+e.target.value) || 1)) } })}
+                onChange={(e) =>
+                  patch({
+                    repeat: {
+                      ...f.repeat!,
+                      interval: Math.min(
+                        999,
+                        Math.max(1, Math.floor(+e.target.value) || 1),
+                      ),
+                    },
+                  })
+                }
               />
               {unitLabel(f.repeat.unit, f.repeat.interval)}
             </label>
@@ -426,7 +631,11 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
                 value={f.repeat.until ?? ""}
                 onChange={(e) => {
                   const { until: _, ...rest } = f.repeat!;
-                  patch({ repeat: e.target.value ? { ...rest, until: e.target.value } : rest });
+                  patch({
+                    repeat: e.target.value
+                      ? { ...rest, until: e.target.value }
+                      : rest,
+                  });
                 }}
               />
             </label>
@@ -437,21 +646,48 @@ export function EventSheet({ id, day, close }: { id?: string; day?: string; clos
             label={pick("提醒时间", "Alert")}
             value={before}
             options={reminders}
-            onChange={(m) => patch({ minutesBefore: m < 0 ? [] : [m, ...f.minutesBefore.slice(1).filter((x) => x !== m)] })}
+            onChange={(m) =>
+              patch({
+                minutesBefore:
+                  m < 0
+                    ? []
+                    : [m, ...f.minutesBefore.slice(1).filter((x) => x !== m)],
+              })
+            }
           />
         )}
-        {row?.kind === "reminder" && f.kind === "reminder" && row.repeat && !row.completed && (
-          <Switch label={pick("仅修改这一次", "Change only this one")} checked={once} onChange={setOnce} />
-        )}
+        {row?.kind === "reminder" &&
+          f.kind === "reminder" &&
+          row.repeat &&
+          !row.completed && (
+            <Switch
+              label={pick("仅修改这一次", "Change only this one")}
+              checked={once}
+              onChange={setOnce}
+            />
+          )}
         {clash.length > 0 && (
           <small className="danger">
-            {pick("时间冲突：", "Overlaps with ") + clash.slice(0, 3).map((c) => c.title).join(pick("、", ", "))}
+            {pick("时间冲突：", "Overlaps with ") +
+              clash
+                .slice(0, 3)
+                .map((c) => c.title)
+                .join(pick("、", ", "))}
           </small>
         )}
         <div className="body-box">
-          <Grow min={3} aria-label={pick("备注", "Description")} placeholder={pick("备注", "Description")} value={f.body} onChange={(body) => patch({ body })} />
+          <Grow
+            min={3}
+            aria-label={pick("备注", "Description")}
+            placeholder={pick("备注", "Description")}
+            value={f.body}
+            onChange={(body) => patch({ body })}
+          />
         </div>
-        <Linked ids={f.noteIds ?? []} change={edit ? (noteIds) => patch({ noteIds }) : undefined} />
+        <Linked
+          ids={f.noteIds ?? []}
+          change={edit ? (noteIds) => patch({ noteIds }) : undefined}
+        />
       </fieldset>
       {dialog}
     </Sheet>

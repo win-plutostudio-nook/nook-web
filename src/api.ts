@@ -16,6 +16,7 @@ export type Kind =
   | "schedule"
   | "loans"
   | "items"
+  | "meetings"
   | "files"
   | "chats";
 export type Value = { id: string } & Record<string, unknown>;

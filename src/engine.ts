@@ -26,6 +26,7 @@ const kinds: readonly string[] = [
   "schedule",
   "loans",
   "items",
+  "meetings",
   "files",
   "chats",
 ] satisfies Kind[];
@@ -49,6 +50,13 @@ const sound: Record<Kind, (v: Value) => boolean> = {
     text(v, "platform", "title", "currency", "body") &&
     /^[A-Z]{3}$/.test(v.currency as string) &&
     Array.isArray(v.installments),
+  meetings: (v) =>
+    text(v, "title", "summary") &&
+    Array.isArray(v.lines) &&
+    Array.isArray(v.notes) &&
+    Array.isArray(v.actions) &&
+    !!v.speakers &&
+    typeof v.speakers === "object",
   items: (v) => text(v, "name"),
   files: () => true,
   chats: (v) => text(v, "content"),
@@ -210,7 +218,7 @@ export class Engine {
 
   // —— writing ——
   private write(kind: Kind, id: string, value: Value | null) {
-    if (!this.canEdit || this.stopped) return;
+    if (kind === "meetings" || !this.canEdit || this.stopped) return;
     const k = kind + "/" + id;
     const old = this.pending.get(k);
     const rec = this.records.get(k);
@@ -445,11 +453,15 @@ export class Engine {
     const chats = this.setting("chats") ? "&chats=1" : "";
     const due = this.setting<string>("chatsDue");
     let res = await this.call<Pull>(
-      "/sync?since=" + (chats && due ? 0 : cursor) + chats,
+      "/sync?since=" +
+        (!this.meta.get("meetingsV1") || (chats && due) ? 0 : cursor) +
+        chats +
+        "&meetings=1",
     );
     // The server went back in time: a backup was restored there.
     const rewound = res.cursor < cursor;
-    if (rewound) res = await this.call<Pull>("/sync?since=0" + chats);
+    if (rewound)
+      res = await this.call<Pull>("/sync?since=0" + chats + "&meetings=1");
     if (this.stopped) return;
     if (res.workspace !== this.session.workspace)
       throw new Error("workspace changed");
@@ -472,6 +484,8 @@ export class Engine {
       }
     }
     for (const rec of res.records) this.apply(rec);
+    this.meta.set("meetingsV1", true);
+    this.dirty.meta.add("meetingsV1");
     this.meta.set("cursor", res.cursor);
     this.dirty.meta.add("cursor");
     // Turned off and on again meanwhile: that asks for another full read.

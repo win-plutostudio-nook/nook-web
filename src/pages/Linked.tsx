@@ -1,11 +1,29 @@
-import { Link2, X } from "lucide-react";
+import { AudioLines, Link2, X } from "lucide-react";
 import { useRows } from "../app";
 import { pick } from "../i18n";
+import type { Meeting } from "../meetingTypes";
 import type { Note } from "../model";
 import { go } from "../nav";
 import { digest } from "../noteDigest";
 import { live } from "../rows";
 
+/** The meetings a task came from, or an event was recorded in. */
+export function LinkedMeetings({ of }: { of: (m: Meeting) => boolean }) {
+  const meetings = live(useRows<Meeting>("meetings")).filter(of);
+  if (!meetings.length) return null;
+  return (
+    <div className="linked">
+      {meetings.map((m) => (
+        <span key={m.id}>
+          <AudioLines size={15} aria-hidden />
+          <button type="button" onClick={() => go("meetings", m.id)}>
+            {m.title || pick("未命名会议", "Untitled meeting")}
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
 export function Linked({
   ids,
   change,

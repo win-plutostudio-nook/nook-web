@@ -282,7 +282,7 @@ test("AI: answers, retries, and stays on this device", async ({
   ]);
   expect(chat.msgs[1].parts[0].type).toBe("text");
   const { calls } = await server.tell("state");
-  expect(calls).toContain("GET /sync?since=0&chats=1");
+  expect(calls).toContain("GET /sync?since=0&chats=1&meetings=1");
 });
 
 test("the same line changed in two places is shown side by side", async ({

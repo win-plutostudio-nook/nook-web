@@ -19,7 +19,7 @@ import {
 } from "../model";
 import { setDeleted } from "../rows";
 import { Choice, Grow, Sheet, Tabs, useLeave } from "../ui";
-import { Linked } from "./Linked";
+import { Linked, LinkedMeetings } from "./Linked";
 
 /** Saves as you type; there is nothing to confirm. */
 export default function TaskSheet({
@@ -273,6 +273,7 @@ export default function TaskSheet({
             edit ? (ids) => change((x) => void (x.noteIds = ids)) : undefined
           }
         />
+        <LinkedMeetings of={(m) => m.actions.some((a) => a.taskId === t.id)} />
         {t.done && (
           <small>
             <Flag size={13} />{" "}

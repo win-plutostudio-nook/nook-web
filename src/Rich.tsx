@@ -15,9 +15,11 @@ type Node = {
 export default memo(function Rich({
   body,
   onFlip,
+  onTime,
 }: {
   body: string;
   onFlip?: (at: number) => void;
+  onTime?: (ms: number) => void;
 }) {
   return (
     <div className="md">
@@ -31,6 +33,14 @@ export default memo(function Rich({
               <a href={href} target="_blank" rel="noopener noreferrer nofollow">
                 {children}
               </a>
+            ) : onTime && /^#t=\d+$/.test(href ?? "") ? (
+              <button
+                type="button"
+                className="moment"
+                onClick={() => onTime(+href!.slice(3))}
+              >
+                {children}
+              </button>
             ) : (
               <span>{children}</span>
             ),

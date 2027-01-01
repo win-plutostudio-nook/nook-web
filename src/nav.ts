@@ -3,6 +3,7 @@ export const pages = [
   "today",
   "kanban",
   "calendar",
+  "meetings",
   "loans",
   "notes",
   "boards",

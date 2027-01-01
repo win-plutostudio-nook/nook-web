@@ -3,11 +3,18 @@ import { useDeferredValue, useMemo, useState } from "react";
 import type { Kind } from "./api";
 import { useApp } from "./app";
 import { pick } from "./i18n";
+import type { Meeting } from "./meetingTypes";
 import type { DailyItem, Entity, Note, Task } from "./model";
 import { go } from "./nav";
 import { nameOf, typeOf } from "./rows";
 import { enter, Quiet, Sheet } from "./ui";
 
+const spoken = (m: Meeting) =>
+  [
+    m.summary,
+    ...m.lines.flatMap((l) => [l.text, l.translation ?? ""]),
+    ...m.notes.map((n) => n.text),
+  ].join("\n");
 type Hit = { kind: Kind; id: string; name: string; day?: string };
 export default function Search({ close }: { close: () => void }) {
   const { engine, open, today } = useApp();
@@ -20,6 +27,7 @@ export default function Search({ close }: { close: () => void }) {
       "tasks",
       "notes",
       "schedule",
+      "meetings",
       "loans",
       "boards",
       "daily",
@@ -28,7 +36,10 @@ export default function Search({ close }: { close: () => void }) {
         if (row.deleted) continue;
         const name = nameOf(kind, row);
         const at = name.toLowerCase().indexOf(needle);
-        const body = kind === "boards" ? "" : ((row as Note).body ?? "");
+        const body =
+          kind === "meetings"
+            ? spoken(row as unknown as Meeting)
+            : (kind !== "boards" && (row as Note).body) || "";
         if (at < 0 && !body.toLowerCase().includes(needle)) continue;
         out.push({
           kind,
@@ -45,6 +56,7 @@ export default function Search({ close }: { close: () => void }) {
     else if (h.kind === "schedule") open({ kind: "event", id: h.id });
     else if (h.kind === "loans") open({ kind: "loan", id: h.id });
     else if (h.kind === "notes") go("notes", h.id);
+    else if (h.kind === "meetings") go("meetings", h.id);
     else if (h.kind === "boards") go("boards", h.id);
     else
       go(
@@ -61,8 +73,8 @@ export default function Search({ close }: { close: () => void }) {
           type="search"
           aria-label={pick("搜索", "Search")}
           placeholder={pick(
-            "任务、随记、日程、还款、白板",
-            "Tasks, notes, events, repayments, boards",
+            "任务、随记、日程、会议、还款、白板",
+            "Tasks, notes, events, meetings, boards",
           )}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -73,7 +85,11 @@ export default function Search({ close }: { close: () => void }) {
         {hits.map((h) => (
           <button key={h.kind + h.id} onClick={() => pickHit(h)}>
             <small className="kind">{typeOf(h.kind)}</small>
-            <span>{h.name}</span>
+            <span>
+              {h.name ||
+                (h.kind === "meetings" &&
+                  pick("未命名会议", "Untitled meeting"))}
+            </span>
           </button>
         ))}
         {needle && !hits.length && (

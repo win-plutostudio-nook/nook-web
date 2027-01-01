@@ -34,3 +34,7 @@ The saved brief supports Markdown headings, lists, emphasis and tables. Long bri
 ## Local data
 
 Personal devices store records and pending edits in IndexedDB. Wait for pending changes to reach the server before clearing website data. Temporary sessions use memory for records and expire after eight hours. Sign out explicitly on shared hardware. A local PIN only hides the screen. Device revocation cannot erase existing offline copies. Models and secrets belong to the server, where an administrator can configure Today and Web chat separately.
+
+### Meetings
+
+Paired devices can read and search meeting text from Nook Desktop 3.1 with the matching server. The browser requests meeting rows explicitly and does not edit them, capture audio, or request recordings.

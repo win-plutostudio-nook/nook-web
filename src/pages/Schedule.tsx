@@ -51,7 +51,7 @@ import {
   weekStart,
 } from "../when";
 import { useComplete } from "./complete";
-import { Linked } from "./Linked";
+import { Linked, LinkedMeetings } from "./Linked";
 
 type Mark = {
   key: string;
@@ -688,6 +688,7 @@ export function EventSheet({
           ids={f.noteIds ?? []}
           change={edit ? (noteIds) => patch({ noteIds }) : undefined}
         />
+        {id && <LinkedMeetings of={(m) => m.eventId === id} />}
       </fieldset>
       {dialog}
     </Sheet>

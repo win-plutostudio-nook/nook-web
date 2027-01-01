@@ -20,6 +20,8 @@ const Rich = late(
 export default function Markdown(props: {
   body: string;
   onFlip?: (at: number) => void;
+  /** Follows links like #t=88000, a moment in a meeting. */
+  onTime?: (ms: number) => void;
 }) {
   return (
     <Suspense fallback={<div className="md plain">{props.body}</div>}>

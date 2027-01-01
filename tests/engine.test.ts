@@ -272,13 +272,13 @@ test("turning chats on reads from the start once, each time", async () => {
   a.syncChats(true);
   await a.sync();
   assert.equal(a.list("chats").length, 1);
-  assert.equal(r.pulls.at(-1), "/sync?since=0&chats=1");
+  assert.equal(r.pulls.at(-1), "/sync?since=0&chats=1&meetings=1");
   await a.sync();
-  assert.equal(r.pulls.at(-1), "/sync?since=2&chats=1");
+  assert.equal(r.pulls.at(-1), "/sync?since=2&chats=1&meetings=1");
   a.syncChats(false);
   r.put("chats", two);
   await a.sync();
-  assert.equal(r.pulls.at(-1), "/sync?since=2");
+  assert.equal(r.pulls.at(-1), "/sync?since=2&meetings=1");
   assert.equal(a.list("chats").length, 1);
   a.syncChats(true);
   r.online = false;
@@ -288,7 +288,7 @@ test("turning chats on reads from the start once, each time", async () => {
   r.online = true;
   const b = await device(r, "chats-on");
   await b.sync();
-  assert.equal(r.pulls.at(-1), "/sync?since=0&chats=1");
+  assert.equal(r.pulls.at(-1), "/sync?since=0&chats=1&meetings=1");
   assert.equal(b.list("chats").length, 2);
 });
 

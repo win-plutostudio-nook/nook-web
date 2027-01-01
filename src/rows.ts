@@ -127,6 +127,7 @@ export const typeOf = (kind: Kind) =>
     schedule: pick("日程", "Schedule"),
     loans: pick("还款", "Repayment"),
     daily: pick("清单", "List"),
+    meetings: pick("会议", "Meetings"),
     items: pick("购物", "Shopping"),
     files: pick("附件", "File"),
     chats: pick("对话", "Chat"),

@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   CalendarDays,
   Columns3,
   Ellipsis,
@@ -62,6 +63,10 @@ const TaskSheet = late(
   () => import("./pages/TaskSheet"),
   (m) => m.default,
 );
+const Meetings = late(
+  () => import("./pages/Meetings"),
+  (m) => m.default,
+);
 const Boards = late(
   () => import("./pages/Boards"),
   (m) => m.default,
@@ -85,6 +90,7 @@ const Search = late(
 const code: Partial<Record<Page, { load: () => void }>> = {
   kanban: Kanban,
   calendar: Calendar,
+  meetings: Meetings,
   loans: Loans,
   notes: Notes,
   boards: Boards,
@@ -104,6 +110,7 @@ const places: Record<Page, [LucideIcon, string, string]> = {
   today: [Sun, "今日", "Today"],
   kanban: [Columns3, "看板", "Kanban"],
   calendar: [CalendarDays, "日历", "Calendar"],
+  meetings: [AudioLines, "会议", "Meetings"],
   loans: [HandCoins, "还款", "Repayments"],
   notes: [PenLine, "随记", "Notes"],
   boards: [Presentation, "白板", "Whiteboard"],
@@ -115,6 +122,7 @@ const main: Page[] = [
   "today",
   "kanban",
   "calendar",
+  "meetings",
   "loans",
   "notes",
   "boards",
@@ -278,6 +286,7 @@ function Workspace({
             {!waiting && page === "today" && <Today />}
             {!waiting && page === "kanban" && <Kanban id={id} />}
             {!waiting && page === "calendar" && <Calendar id={id} />}
+            {!waiting && page === "meetings" && <Meetings id={id} />}
             {!waiting && page === "loans" && <Loans />}
             {!waiting && page === "notes" && <Notes id={id} />}
             {!waiting && page === "boards" && <Boards id={id} />}
@@ -545,7 +554,9 @@ function More({ page, close }: { page: Page; close: () => void }) {
           <Glass size={23} />
           {pick("搜索", "Search")}
         </button>
-        {(["loans", "boards", "ai", "trash", "settings"] as Page[]).map((p) => {
+        {(
+          ["meetings", "loans", "boards", "ai", "trash", "settings"] as Page[]
+        ).map((p) => {
           const [Icon, zh, en] = places[p];
           return (
             <button

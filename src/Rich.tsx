@@ -2,6 +2,7 @@ import { memo, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import gfm from "remark-gfm";
 import { box } from "./Markdown";
+import { pick } from "./i18n";
 
 type Node = {
   position?: { start: { offset?: number } };
@@ -50,7 +51,12 @@ export default memo(function Rich({
           },
           input: () => null,
           table: ({ children }) => (
-            <div className="md-table">
+            <div
+              className="md-table"
+              tabIndex={0}
+              role="region"
+              aria-label={pick("表格", "Table")}
+            >
               <table>{children}</table>
             </div>
           ),

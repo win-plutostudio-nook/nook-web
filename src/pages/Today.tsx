@@ -12,7 +12,15 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import Markdown from "../Markdown";
 import { api } from "../api";
 import { useApp, useRows } from "../app";
 import { say } from "../errors";
@@ -362,7 +370,6 @@ function Brief() {
     engine.setting("today"),
   );
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
   const minute = Math.floor(now / 300000);
   function keep(next: Said) {
     setSaid(next);
@@ -381,41 +388,22 @@ function Brief() {
     }
     setBusy(false);
   }
-  const rows = (said?.text ?? "")
-    .split(/\n+/)
-    .map((l) =>
-      l
-        .replace(/^\s*(?:#{1,6}\s+|[-*•]\s+|(?:\[\d+(?:,\s*\d+)*\]\s*)+)/, "")
-        .replace(/\*\*(.+?)\*\*/g, "$1")
-        .trim(),
-    )
-    .filter(Boolean);
-  if (!rows.length && !edit) return null;
+  const body = said?.text ?? "";
+  const hasText = !!body.trim();
+  if (!hasText && !edit) return null;
   const old = !!said?.at && localDay(said.at) !== localDay(now);
-  const brief = open ? rows : rows.slice(0, 3);
   return (
     <div className="brief" aria-busy={busy}>
       <Sparkles size={17} aria-hidden />
       <div>
-        {brief.map((l, i) => (
-          <p key={i}>{l}</p>
-        ))}
-        {!rows.length && (
+        {hasText ? (
+          <BriefText body={body} />
+        ) : (
           <p>
             {busy
               ? pick("正在整理今天", "Reading your day")
               : pick("今天还没有简报", "No brief yet today")}
           </p>
-        )}
-        {rows.length > 3 && (
-          <button
-            className="more"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? pick("收起", "Less") : pick("展开", "More")}
-            <ChevronDown size={14} />
-          </button>
         )}
         {old && (
           <small>
@@ -435,6 +423,76 @@ function Brief() {
         </button>
       )}
     </div>
+  );
+}
+
+function BriefText({ body }: { body: string }) {
+  const id = useId();
+  const content = useRef<HTMLDivElement>(null);
+  const [size, measure] = useState({ full: 0, limit: 0 });
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const box = content.current!;
+    function read() {
+      const em = parseFloat(getComputedStyle(box).fontSize);
+      const limit = Math.round(em * (box.clientWidth < 250 ? 8 : 10));
+      const full = box.offsetHeight;
+      measure({ full, limit: full > limit + 2 * em ? limit : full });
+    }
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [body]);
+
+  const long = size.full > size.limit;
+  const clipped = long && !open;
+  function toggle() {
+    const box = content.current!;
+    if (
+      open &&
+      box.getBoundingClientRect().top <
+        box.closest(".scroll")!.getBoundingClientRect().top
+    )
+      box.parentElement!.scrollIntoView({ block: "start" });
+    setOpen(!open);
+  }
+  return (
+    <>
+      <div
+        id={id}
+        className="brief-window"
+        data-clipped={clipped || undefined}
+        style={{
+          height: long ? (clipped ? size.limit : size.full) : undefined,
+        }}
+        onFocusCapture={(event) => {
+          if (
+            clipped &&
+            event.target.getBoundingClientRect().bottom >
+              event.currentTarget.getBoundingClientRect().bottom - 20
+          )
+            setOpen(true);
+        }}
+      >
+        <div ref={content} className="brief-content">
+          <Markdown body={body} />
+        </div>
+      </div>
+      {long && (
+        <button
+          type="button"
+          className="more"
+          aria-controls={id}
+          aria-expanded={open}
+          onClick={toggle}
+        >
+          {open ? pick("收起", "Less") : pick("展开", "More")}
+          <ChevronDown size={14} />
+        </button>
+      )}
+    </>
   );
 }
 

@@ -27,6 +27,10 @@ docker buildx build --output type=local,dest=dist .
 4. Open the site on a trusted device. For a phone, add it to the home screen and pair from the installed app. The browser tab and installed app may have separate cookie stores.
 5. Compare the displayed device name and code. For the first permanent device use `docker exec nook-server node nook.mjs approve CODE admin` on the server. Manage later requests from Settings → Devices. A QR invitation starts a request. It never grants access by itself.
 
+## Today
+
+The saved brief supports Markdown headings, lists, emphasis and tables. Long briefs open as a formatted preview. Expand to read the rest and scroll wide tables horizontally. Viewing, expanding and collapsing a brief do not request a new generation.
+
 ## Local data
 
 Personal devices store records and pending edits in IndexedDB. Wait for pending changes to reach the server before clearing website data. Temporary sessions use memory for records and expire after eight hours. Sign out explicitly on shared hardware. A local PIN only hides the screen. Device revocation cannot erase existing offline copies. Models and secrets belong to the server, where an administrator can configure Today and Web chat separately.

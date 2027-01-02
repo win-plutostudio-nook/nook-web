@@ -1,4 +1,5 @@
 // The app itself, and only that. Nothing under /api is ever read or stored here.
+const release = self.__WEB_VERSION__;
 const files = self.__FILES__;
 const cacheName = "nook-" + self.__VERSION__;
 const fonts = "nook-fonts";
@@ -38,6 +39,7 @@ self.addEventListener("activate", (e) => {
   );
 });
 self.addEventListener("message", (e) => {
+  if (e.data === "version") e.ports[0]?.postMessage(release);
   if (e.data === "activate") self.skipWaiting();
   if (e.data === "fonts") e.waitUntil(allFonts());
 });

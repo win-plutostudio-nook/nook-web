@@ -3240,6 +3240,19 @@ dialog[data-leaving]::backdrop {
 [data-theme="dark"] .toast button {
   color: #9a4a12;
 }
+.about .line {
+  column-gap: 8px;
+}
+.about .line > span:first-child {
+  flex-basis: max-content;
+}
+.about .line > button {
+  padding-inline: 12px;
+}
+/* The row with the version says it already. */
+body:has(.about) .update {
+  display: none;
+}
 .update {
   position: fixed;
   z-index: 4;

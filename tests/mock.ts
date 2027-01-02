@@ -1,7 +1,7 @@
 // The server's contract, in memory, for browser tests and local development.
 //   node --import tsx tests/mock.ts [port]
 import { randomUUID } from "node:crypto";
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { createGzip } from "node:zlib";
@@ -43,7 +43,10 @@ type Round = {
   calls?: { name: string; args: object }[];
   hold?: boolean;
 };
+// Serve a changed worker to exercise the browser's real install/activate cycle.
+let release: { version: string; broken?: boolean } | undefined;
 function reset() {
+  release = undefined;
   workspace = randomUUID();
   cursor = 0;
   rows = new Map();
@@ -110,6 +113,7 @@ const publicAI = () => ({
 const mime: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".css": "text/css",
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -122,6 +126,24 @@ createServer(async (req, res) => {
   const url = new URL(req.url!, "http://localhost");
   if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/test/")) {
     if (down) return void req.socket.destroy();
+    if (release && url.pathname === "/sw.js") {
+      const script = readFileSync(join(dist, "sw.js"), "utf8")
+        .replace(
+          /const release = .*?;/,
+          "const release = " + JSON.stringify(release.version) + ";",
+        )
+        .replace('"nook-" +', '"nook-test-' + release.version + '-" +')
+        .replace(
+          '"/icon.svg"',
+          release.broken ? '"/bad-asset.svg"' : '"/icon.svg"',
+        );
+      res.setHeader("Content-Type", "text/javascript");
+      return res.end(script);
+    }
+    if (url.pathname === "/bad-asset.svg") {
+      res.writeHead(503);
+      return res.end();
+    }
     let file = join(dist, normalize(url.pathname));
     if (url.pathname === "/" || !existsSync(file))
       file = join(dist, "index.html");
@@ -145,6 +167,7 @@ createServer(async (req, res) => {
   };
   if (path.startsWith("/test/")) {
     if (path === "/test/reset") reset();
+    if (path === "/test/release") release = body;
     if (path === "/test/seed")
       for (const [kind, list] of Object.entries(seed(Date.now())))
         for (const v of list) put(kind, v);

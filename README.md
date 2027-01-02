@@ -19,6 +19,12 @@ Set `CHROMIUM_PATH` to use an existing Chromium binary. Browser tests use fictio
 docker buildx build --output type=local,dest=dist .
 ```
 
+## Web releases
+
+Before publishing a new Web build, bump the version in both package files with `npm version patch --no-git-tag-version` (or specify a minor or major release). Build, test and publish Web, then pin that commit in Nook Server’s `web.revision`. Desktop and Server versions are independent.
+
+Settings → This device shows the version of the running page. Check for updates contacts the paired server. A new version is offered once the service worker has cached the build. Applying it reloads the page without clearing local records. Opening the app or returning to it also checks for updates.
+
 ## Install
 
 1. Copy the contents of the verified `dist` directory to the server's `NOOK_WEB_DIR`. Mount the directory read-only. Nook Server serves the app and its own API. If you use a separate web server, keep the API on the same origin and enforce the same authentication at the edge.

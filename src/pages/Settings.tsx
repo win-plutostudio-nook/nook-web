@@ -1,4 +1,11 @@
-import { Copy, Fingerprint, LogOut, QrCode, RefreshCw } from "lucide-react";
+import {
+  Copy,
+  Download,
+  Fingerprint,
+  LogOut,
+  QrCode,
+  RefreshCw,
+} from "lucide-react";
 import {
   Suspense,
   useCallback,
@@ -19,6 +26,12 @@ import { dismissed, passkeys, registerPasskey } from "../passkeys";
 import type { Prefs } from "../prefs";
 import { nameOf, typeOf } from "../rows";
 import { lock, signOut } from "../session";
+import {
+  applyUpdate,
+  checkForUpdate,
+  useUpdateStatus,
+  webVersion,
+} from "../update";
 import { Choice, Countdown, Quiet, Sure, Switch, Tabs } from "../ui";
 import {
   DeviceAISettings,
@@ -234,7 +247,52 @@ function ThisDevice() {
           </Sure>
         </div>
       </Group>
+      <About />
     </>
+  );
+}
+function About() {
+  const { state, version } = useUpdateStatus();
+  const ready = state === "ready";
+  const busy = state === "checking" || state === "applying";
+  return (
+    <section className="panel group-box about">
+      <div className="line">
+        <span>
+          Nook Web v{webVersion}
+          <small role="status" className={state === "error" ? "danger" : ""}>
+            {state === "current"
+              ? pick("已是最新版本", "Up to date")
+              : state === "error"
+                ? pick("检查失败", "Couldn’t check")
+                : ""}
+          </small>
+        </span>
+        <button
+          className={ready ? "primary" : "subtle"}
+          disabled={busy}
+          onClick={() => void (ready ? applyUpdate() : checkForUpdate())}
+        >
+          {ready ? (
+            <Download size={16} />
+          ) : (
+            <RefreshCw size={16} className={busy ? "spin" : ""} />
+          )}
+          {
+            {
+              idle: pick("检查更新", "Check for updates"),
+              checking: pick("正在检查", "Checking"),
+              current: pick("检查更新", "Check for updates"),
+              ready: version
+                ? pick(`更新至 v${version}`, `Update to v${version}`)
+                : pick("立即更新", "Update now"),
+              error: pick("重试", "Try again"),
+              applying: pick("正在更新", "Updating"),
+            }[state]
+          }
+        </button>
+      </div>
+    </section>
   );
 }
 function LockSetting() {

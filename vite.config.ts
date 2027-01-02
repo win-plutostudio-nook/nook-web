@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
+import { version } from "./package.json";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
@@ -68,6 +69,7 @@ function shell(): Plugin {
           type: "asset",
           fileName: "sw.js",
           source: code
+            .replace("self.__WEB_VERSION__", JSON.stringify(version))
             .replace("self.__FILES__", JSON.stringify(files))
             .replace(
               "self.__FONTS__",

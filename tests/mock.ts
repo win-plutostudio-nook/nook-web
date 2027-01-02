@@ -34,7 +34,15 @@ let invites: Set<string>,
   chatFails: boolean,
   why: object | undefined,
   slow: number,
-  refuse: number;
+  refuse: number,
+  rounds: Round[],
+  asked: any[];
+/** One provider answer: words, then tool calls. hold keeps it open. */
+type Round = {
+  text?: string;
+  calls?: { name: string; args: object }[];
+  hold?: boolean;
+};
 function reset() {
   workspace = randomUUID();
   cursor = 0;
@@ -48,6 +56,8 @@ function reset() {
   down = chatFails = false;
   why = undefined;
   slow = refuse = 0;
+  rounds = [];
+  asked = [];
   brief = { text: "", at: 0 };
   config = {
     todayEnabled: false,
@@ -81,9 +91,22 @@ const providerFailure = () =>
 const log = (event: string, device: string) =>
   audit.unshift({ at: Date.now(), event, device });
 const shown = () => {
-  const { todayKey, chatKey, ...rest } = config;
-  return { ...rest, todayKeySet: !!todayKey, chatKeySet: !!chatKey };
+  const { todayKey, chatKey, ai, ...rest } = config;
+  return {
+    ...rest,
+    ...(ai && { ai: publicAI() }),
+    todayKeySet: !!todayKey,
+    chatKeySet: !!chatKey,
+  };
 };
+/** Saved keys are only ever reported as set. */
+const publicAI = () => ({
+  ...config.ai,
+  providers: config.ai.providers.map(({ key, ...p }: any) => ({
+    ...p,
+    keySet: !!key,
+  })),
+});
 const mime: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -135,6 +158,10 @@ createServer(async (req, res) => {
       for (const [k, v] of Object.entries(body))
         if (v === "absent") delete config[k];
         else config[k] = v;
+    if (path === "/test/ai") {
+      if (body.ai) config.ai = body.ai;
+      if (body.rounds) rounds = body.rounds;
+    }
     if (path === "/test/approve")
       for (const r of requests.values()) r.role = body.role;
     if (path === "/test/device") {
@@ -158,6 +185,7 @@ createServer(async (req, res) => {
       calls,
       config,
       configs,
+      asked,
       requests: [...requests.values()],
       devices: [...devices.values()],
     });
@@ -275,6 +303,38 @@ createServer(async (req, res) => {
         };
       return send(200, brief);
     }
+    if (path === "/ai" && config.ai) return send(200, publicAI());
+    if (path === "/ai/stream" && post && config.ai) {
+      if (body.revision !== config.ai.revision)
+        throw new Fail(409, "AI configuration changed");
+      asked.push(body);
+      const round = rounds.shift() ?? { text: "Done." };
+      const say = (delta: object, finish_reason: string | null = null) =>
+        res.write(
+          `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`,
+        );
+      res.writeHead(200, { "Content-Type": "text/event-stream" });
+      for (const word of round.text?.match(/\S+\s*/g) ?? []) {
+        say({ content: word });
+        await new Promise((r) => setTimeout(r, 15));
+      }
+      if (round.hold) return;
+      round.calls?.forEach((c, index) =>
+        say({
+          tool_calls: [
+            {
+              index,
+              id: randomUUID(),
+              type: "function",
+              function: { name: c.name, arguments: JSON.stringify(c.args) },
+            },
+          ],
+        }),
+      );
+      say({}, round.calls ? "tool_calls" : "stop");
+      res.write("data: [DONE]\n\n");
+      return void res.end();
+    }
     if (path === "/chat") {
       await new Promise((r) => setTimeout(r, 300));
       if (chatFails) throw providerFailure();
@@ -329,6 +389,8 @@ createServer(async (req, res) => {
       return (log("backup", me.id), send(200, { ok: true }));
     if (path === "/admin/config") {
       if (post) {
+        if (body.ai && body.ai.revision !== config.ai?.revision)
+          throw new Fail(409, "AI configuration changed");
         for (const [k, v] of Object.entries(body))
           if (
             !(k in config) ||
@@ -337,7 +399,12 @@ createServer(async (req, res) => {
               !(Number.isSafeInteger(v) && (v as number) > 0))
           )
             throw new Fail(400, "Invalid " + k);
-        configs.push(body);
+        configs.push(structuredClone(body));
+        if (body.ai) {
+          for (const p of body.ai.providers)
+            p.key ??= config.ai.providers.find((x: any) => x.id === p.id)?.key;
+          body.ai.revision = randomUUID();
+        }
         Object.assign(config, body);
       }
       return send(200, shown());

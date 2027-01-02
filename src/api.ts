@@ -22,6 +22,7 @@ export type Kind =
 export type Value = { id: string } & Record<string, unknown>;
 export type Rec = { kind: Kind; id: string; rev: number; value: Value | null };
 export type Config = {
+  ai?: import("nook-ai-core/server").ServerAI;
   todayEnabled: boolean;
   time: string;
   timezone: string;

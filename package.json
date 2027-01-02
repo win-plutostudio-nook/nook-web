@@ -11,8 +11,12 @@
     "format": "prettier --write src tests \"*.ts\""
   },
   "dependencies": {
+    "@mdgate/doc": "^0.6.26",
+    "@mdgate/docx": "^0.6.26",
     "@simplewebauthn/browser": "13.3.0",
     "lucide-react": "^0.545.0",
+    "nook-ai-core": "https://github.com/win-plutostudio-nook/nook-ai-core/releases/download/v1.0.0/nook-ai-core-1.0.0.tgz",
+    "pdfjs-dist": "^6.5.438",
     "perfect-freehand": "^1.2.2",
     "qrcode-generator": "^2.0.4",
     "react": "^19.1.1",

@@ -1,9 +1,10 @@
 import { memo, type ReactNode } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import gfm from "remark-gfm";
 import { box } from "./Markdown";
 import { pick } from "./i18n";
 
+const ours = /^nook:\/\/(task|note|board|schedule|loan)\/([\w-]+)$/;
 type Node = {
   position?: { start: { offset?: number } };
   properties?: { className?: unknown };
@@ -16,16 +17,21 @@ export default memo(function Rich({
   body,
   onFlip,
   onTime,
+  onRecord,
 }: {
   body: string;
   onFlip?: (at: number) => void;
   onTime?: (ms: number) => void;
+  onRecord?: (kind: string, id: string) => void;
 }) {
   return (
     <div className="md">
       <ReactMarkdown
         remarkPlugins={[gfm]}
         skipHtml
+        urlTransform={(url) =>
+          onRecord && ours.test(url) ? url : defaultUrlTransform(url)
+        }
         components={{
           img: ({ alt }) => <span>{alt}</span>,
           a: ({ children, href }) =>
@@ -38,6 +44,17 @@ export default memo(function Rich({
                 type="button"
                 className="moment"
                 onClick={() => onTime(+href!.slice(3))}
+              >
+                {children}
+              </button>
+            ) : onRecord && ours.test(href ?? "") ? (
+              <button
+                type="button"
+                className="record"
+                onClick={() => {
+                  const [, kind, id] = ours.exec(href!)!;
+                  onRecord(kind, id);
+                }}
               >
                 {children}
               </button>

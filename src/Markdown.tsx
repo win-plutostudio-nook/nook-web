@@ -22,6 +22,8 @@ export default function Markdown(props: {
   onFlip?: (at: number) => void;
   /** Follows links like #t=88000, a moment in a meeting. */
   onTime?: (ms: number) => void;
+  /** Follows links like nook://task/<id>, one of the user's own records. */
+  onRecord?: (kind: string, id: string) => void;
 }) {
   return (
     <Suspense fallback={<div className="md plain">{props.body}</div>}>

@@ -199,6 +199,9 @@ export class Engine {
     this.set("chatsDue", on ? crypto.randomUUID() : undefined);
     this.soon(0);
   }
+  get active() {
+    return !this.stopped;
+  }
   get canEdit() {
     return this.session.role !== "read";
   }

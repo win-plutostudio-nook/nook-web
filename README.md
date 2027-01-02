@@ -27,6 +27,12 @@ docker buildx build --output type=local,dest=dist .
 4. Open the site on a trusted device. For a phone, add it to the home screen and pair from the installed app. The browser tab and installed app may have separate cookie stores.
 5. Compare the displayed device name and code. For the first permanent device use `docker exec nook-server node nook.mjs approve CODE admin` on the server. Manage later requests from Settings → Devices. A QR invitation starts a request. It never grants access by itself.
 
+## AI
+
+Chat uses the same [Nook AI Core](https://github.com/win-plutostudio-nook/nook-ai-core) as desktop. A paired editing device sends streaming requests through the server. Tools run against the device snapshot and local clock. Confirmed changes use the existing sync queue. The default is review before saving. Automatic creation still asks before a conversion that removes the source. Direct mode also applies edits and deletions.
+
+Administrators choose services, models and allowed modules. Each device can narrow access. Chat access to repayments and meetings starts off. Explicit prompts, attachments and conversation history are sent as chat content. Chat attachments follow chat sync preferences. Old servers without the AI configuration endpoint support text chat only.
+
 ## Today
 
 The saved brief supports Markdown headings, lists, emphasis and tables. Long briefs open as a formatted preview. Expand to read the rest and scroll wide tables horizontally. Viewing, expanding and collapsing a brief do not request a new generation.

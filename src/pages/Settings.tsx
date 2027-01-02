@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api, type Config, type Device, type Role } from "../api";
+import { api, ApiError, type Config, type Device, type Role } from "../api";
 import { useApp, useVersion } from "../app";
 import type { Clash } from "../engine";
 import { say } from "../errors";
@@ -20,6 +20,13 @@ import type { Prefs } from "../prefs";
 import { nameOf, typeOf } from "../rows";
 import { lock, signOut } from "../session";
 import { Choice, Countdown, Quiet, Sure, Switch, Tabs } from "../ui";
+import {
+  DeviceAISettings,
+  draftOf,
+  invalid,
+  payload,
+  ServerAIEditor,
+} from "./AISettings";
 const Qr = late(
   () => import("../Qr"),
   (m) => m.default,
@@ -87,7 +94,7 @@ const stamp = (at: number, now: number) =>
   time(at);
 
 function ThisDevice() {
-  const { session, prefs, setPrefs, now, engine, toast } = useApp();
+  const { session, prefs, setPrefs, now, engine, edit, toast } = useApp();
   useVersion();
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Prefs>) => setPrefs({ ...prefs, ...p });
@@ -177,6 +184,7 @@ function ThisDevice() {
           />
         </div>
       </Group>
+      {edit && <DeviceAISettings />}
       {!session.temporary && (
         <Group title={pick("安全", "Security")}>
           <LockSetting />
@@ -785,6 +793,10 @@ function AIForm({
     chatMaxTokens: String(saved.chatMaxTokens ?? ""),
   };
   const [limits, setLimits] = useState(typedLimits);
+  // A server with several services has no use for the single ones below.
+  const [ai, setAI] = useState(() => saved.ai && draftOf(saved.ai));
+  const [stale, setStale] = useState(false);
+  const { toast } = useApp();
   const [busy, act] = useAct();
   const patch = (p: Partial<Config>) => set({ ...f, ...p });
   const editable = [
@@ -807,13 +819,29 @@ function AIForm({
     if (n === undefined) badLimit = true;
     else if (saved[k] !== undefined && n !== saved[k]) changed[k] = n;
   }
+  if (ai && saved.ai) {
+    if (invalid(ai, saved.ai)) badLimit = true;
+    const next = payload(ai);
+    if (JSON.stringify(next) !== JSON.stringify(payload(draftOf(saved.ai))))
+      changed.ai = next;
+  }
   const zones =
     typeof Intl.supportedValuesOf === "function"
       ? Intl.supportedValuesOf("timeZone")
       : [];
   const mine = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const send = (body: object, done: string) =>
-    act(async () => update(await api<Config>("/admin/config", body)), done);
+    act(async () => {
+      try {
+        update(await api<Config>("/admin/config", body));
+      } catch (e) {
+        if (!saved.ai || !(e instanceof ApiError) || e.status !== 409) throw e;
+        // What was typed stays until the reader lets it go.
+        setStale(true);
+        return;
+      }
+      toast(done);
+    });
   const limitLine = (k: keyof typeof limits, label: string) => {
     if (saved[k] === undefined) return null;
     const bad = parseLimit(limits[k]) === undefined;
@@ -939,51 +967,69 @@ function AIForm({
             </label>
           ))}
         </fieldset>
-        <div className="line">
-          <span>{pick("模型", "Model")}</span>
-          <input
-            className="field"
-            aria-label={pick("简报模型", "Brief model")}
-            spellCheck={false}
-            autoCapitalize="off"
-            required
-            value={f.todayModel}
-            onChange={(e) => patch({ todayModel: e.target.value.trim() })}
-          />
-        </div>
-        {limitLine(
-          "todayMaxTokens",
-          pick("简报输出上限", "Brief output limit"),
+        {!ai && (
+          <>
+            <div className="line">
+              <span>{pick("模型", "Model")}</span>
+              <input
+                className="field"
+                aria-label={pick("简报模型", "Brief model")}
+                spellCheck={false}
+                autoCapitalize="off"
+                required
+                value={f.todayModel}
+                onChange={(e) => patch({ todayModel: e.target.value.trim() })}
+              />
+            </div>
+            {limitLine(
+              "todayMaxTokens",
+              pick("简报输出上限", "Brief output limit"),
+            )}
+            {keyLine("todayKey", f.todayKeySet)}
+          </>
         )}
-        {keyLine("todayKey", f.todayKeySet)}
       </Group>
-      <Group title={pick("对话", "Chat")}>
-        <div className="line">
-          <span>{pick("模型", "Model")}</span>
-          <input
-            className="field"
-            aria-label={pick("对话模型", "Chat model")}
-            spellCheck={false}
-            autoCapitalize="off"
-            required
-            value={f.chatModel}
-            onChange={(e) => patch({ chatModel: e.target.value.trim() })}
-          />
-        </div>
-        {limitLine("chatMaxTokens", pick("对话输出上限", "Chat output limit"))}
-        {keyLine("chatKey", f.chatKeySet)}
-      </Group>
-      <Group>
-        <div className="line">
-          <span>
-            {pick("服务地址", "Provider")}
-            <small>{f.provider}</small>
-          </span>
-          <small>{pick("在服务器上修改", "Changed on the server")}</small>
-        </div>
-      </Group>
+      {ai && saved.ai ? (
+        <ServerAIEditor d={ai} saved={saved.ai} set={setAI} />
+      ) : (
+        <>
+          <Group title={pick("对话", "Chat")}>
+            <div className="line">
+              <span>{pick("模型", "Model")}</span>
+              <input
+                className="field"
+                aria-label={pick("对话模型", "Chat model")}
+                spellCheck={false}
+                autoCapitalize="off"
+                required
+                value={f.chatModel}
+                onChange={(e) => patch({ chatModel: e.target.value.trim() })}
+              />
+            </div>
+            {limitLine(
+              "chatMaxTokens",
+              pick("对话输出上限", "Chat output limit"),
+            )}
+            {keyLine("chatKey", f.chatKeySet)}
+          </Group>
+          <Group>
+            <div className="line">
+              <span>
+                {pick("服务地址", "Provider")}
+                <small>{f.provider}</small>
+              </span>
+              <small>{pick("在服务器上修改", "Changed on the server")}</small>
+            </div>
+          </Group>
+        </>
+      )}
       {(Object.keys(changed).length > 0 || badLimit) && (
         <div className="save-bar panel">
+          {stale && (
+            <small role="alert">
+              {pick("其他设备改过设置", "Changed on another device")}
+            </small>
+          )}
           <button
             type="button"
             className="subtle"
@@ -991,13 +1037,30 @@ function AIForm({
               set(saved);
               setLimits(typedLimits);
               setKeys({ todayKey: "", chatKey: "" });
+              setAI(saved.ai && draftOf(saved.ai));
             }}
           >
             {pick("还原", "Reset")}
           </button>
-          <button className="primary" disabled={busy || badLimit}>
-            {pick("保存", "Save")}
-          </button>
+          {stale ? (
+            <button
+              type="button"
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                act(async () => {
+                  update(await api<Config>("/admin/config"));
+                  setStale(false);
+                })
+              }
+            >
+              {pick("载入最新设置", "Load latest")}
+            </button>
+          ) : (
+            <button className="primary" disabled={busy || badLimit}>
+              {pick("保存", "Save")}
+            </button>
+          )}
         </div>
       )}
     </form>

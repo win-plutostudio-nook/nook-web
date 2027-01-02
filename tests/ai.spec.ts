@@ -1,3 +1,4 @@
+import { tools } from "nook-ai-core/ai/operationSchemas";
 import { expect, rowsOf, test } from "./kit";
 
 const ai = (over: object = {}) => ({
@@ -388,3 +389,119 @@ for (const [name, width, height] of [
       await page.locator(".review summary").first().click();
       await fits("review");
     });
+
+const speak = async (page: any, language: string) => {
+  await page.goto("/icon.svg");
+  await page.evaluate(
+    (language: string) =>
+      localStorage.setItem("nook:prefs", JSON.stringify({ language })),
+    language,
+  );
+};
+for (const language of ["en", "zh"]) {
+  test(`every AI tool has a name of its own, ${language}`, async ({
+    page,
+    server,
+  }) => {
+    const names = [...tools.map((t) => t.name), "web_search"];
+    expect(names).toHaveLength(12);
+    const part = (name: string, i: number) => ({
+      type: "tool",
+      key: String(i),
+      name,
+      args: "{}",
+      state: "done",
+    });
+    const at = Date.now();
+    const chat = {
+      id: "tools",
+      title: "Tools",
+      created: at,
+      updated: at,
+      msgs: [
+        { id: "q", role: "user", at, text: "Hi", parts: [] },
+        {
+          id: "a",
+          role: "assistant",
+          at,
+          text: "",
+          parts: [...names, "future_tool", "constructor"].map(part),
+        },
+      ],
+    };
+    await server.tell("put", {
+      kind: "chats",
+      value: { id: chat.id, content: JSON.stringify(chat) },
+    });
+    await speak(page, language);
+    await page.goto("/#/settings/sync");
+    await page
+      .getByRole("switch", { name: /Sync AI chats|同步 AI 对话/ })
+      .click();
+    await page.goto("/#/ai/tools");
+    await expect(page.locator(".tool")).toHaveCount(14);
+    const shown = await page.locator(".tool").allInnerTexts();
+    const generic = language === "zh" ? "使用工具" : "Used a tool";
+    expect(shown.slice(12)).toEqual([generic, generic]);
+    expect(shown.slice(0, 12)).not.toContain(generic);
+    expect(new Set(shown.slice(0, 12)).size).toBe(12);
+    expect(shown.join()).not.toMatch(/_/);
+    if (language === "zh")
+      for (const name of shown) expect(name).toMatch(/[\u4e00-\u9fff]/);
+  });
+
+  test(`a new event shows its note once, open or closed, ${language}`, async ({
+    page,
+    server,
+  }) => {
+    const note = "时间待定，暂定晚上9点。";
+    const more = "地点也还没有确定，等群里通知之后再更新这一条日程。";
+    await server.tell("ai", {
+      ai: ai(),
+      rounds: [
+        {
+          calls: [
+            {
+              name: "mutate_nook",
+              args: {
+                actions: [
+                  {
+                    action: "create",
+                    kind: "schedule",
+                    type: "event",
+                    day: "2030-01-04",
+                    time: "21:00",
+                    title: "SportsX",
+                    body: note + "\n" + more,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    });
+    await speak(page, language);
+    await page.goto("/#/ai/new");
+    await page.locator(".composer textarea").fill("SportsX");
+    await page.locator(".composer .primary").click();
+    const review = page.locator(".review");
+    const line = review.locator(".note");
+    const once = async () => {
+      await expect(line).toBeInViewport({ ratio: 1 });
+      await expect(line).toContainText(note);
+      const words = await review.innerText();
+      expect(words.split(note)).toHaveLength(2);
+      return (await line.boundingBox())!.height;
+    };
+    await expect(review.locator("details")).toHaveAttribute("open", "");
+    const open = await once();
+    await review.locator("summary").click();
+    await expect(review.locator("details")).not.toHaveAttribute("open", "");
+    const closed = await once();
+    expect(closed).toBeLessThan(32);
+    expect(open).toBeGreaterThan(closed * 1.8);
+    if (process.env.SHOT)
+      await page.screenshot({ path: `${process.env.SHOT}-${language}.png` });
+  });
+}

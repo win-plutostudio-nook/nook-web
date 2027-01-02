@@ -107,16 +107,25 @@ function useRecord() {
   };
 }
 
+const toolNames: Record<string, [string, string]> = {
+  search_nook: ["搜索 Nook", "Searched Nook"],
+  get_nook: ["读取详情", "Read details"],
+  list_attachments: ["查看附件", "Listed files"],
+  get_current_time: ["查看时间", "Checked the time"],
+  get_calendar_availability: ["查看空闲时间", "Checked availability"],
+  search_meetings: ["搜索会议", "Searched meetings"],
+  get_meeting: ["读取会议", "Read a meeting"],
+  get_workspace_summary: ["查看概况", "Checked the overview"],
+  web_search: ["联网搜索", "Searched the web"],
+  mutate_nook: ["更改记录", "Changes"],
+  create_task: ["新建任务", "New task"],
+  create_note: ["新建随记", "New note"],
+};
+// A newer version may have saved one that is not known here.
 const toolName = (name = "") =>
-  ({
-    search_nook: pick("搜索 Nook", "Searched Nook"),
-    get_nook: pick("读取详情", "Read details"),
-    list_attachments: pick("查看附件", "Listed files"),
-    web_search: pick("联网搜索", "Searched the web"),
-    mutate_nook: pick("更改记录", "Changes"),
-    create_task: pick("新建任务", "New task"),
-    create_note: pick("新建随记", "New note"),
-  })[name] ?? name;
+  Object.hasOwn(toolNames, name)
+    ? pick(...toolNames[name])
+    : pick("使用工具", "Used a tool");
 
 function ToolLine({ t }: { t: Tool }) {
   const record = useRecord();

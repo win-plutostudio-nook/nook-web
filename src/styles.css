@@ -2537,6 +2537,17 @@ dialog[data-leaving]::backdrop {
 .review .hint:empty {
   display: none;
 }
+/* One line, or all of it once open. */
+.review .note {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.93rem;
+}
+.review [open] > summary .note {
+  white-space: pre-wrap;
+}
 .plan-facts {
   display: grid;
   gap: 8px;

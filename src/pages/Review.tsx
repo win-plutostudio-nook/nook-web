@@ -295,6 +295,9 @@ function Changes({ name, rows }: { name: string; rows: Change[] }) {
     </section>
   );
 }
+/** What a new event says besides its time, like "time not fixed yet". */
+const noteOf = (row: Row) =>
+  (row.action === "create" && entryOf(row.after)?.body.trim()) || "";
 function Details({ row, plan }: { row: Row; plan: Plan }) {
   const before = entryOf(row.before);
   const after = entryOf(row.after);
@@ -314,15 +317,18 @@ function Details({ row, plan }: { row: Row; plan: Plan }) {
             : when(currentSlot(after))}
         </p>
       )}
-      {changedFacts(row).map((x) => (
-        <div key={x.name}>
-          <small>{x.name}</small>
-          <span>
-            {x.was && <del>{x.was}</del>}
-            <ins>{x.now || "—"}</ins>
-          </span>
-        </div>
-      ))}
+      {changedFacts(row)
+        // Already in full above.
+        .filter((x) => !noteOf(row) || x.name !== pick("正文", "Text"))
+        .map((x) => (
+          <div key={x.name}>
+            <small>{x.name}</small>
+            <span>
+              {x.was && <del>{x.was}</del>}
+              <ins>{x.now || "—"}</ins>
+            </span>
+          </div>
+        ))}
       <Changes
         name={pick("各期明细", "Installment details")}
         rows={installments(row)}
@@ -533,6 +539,9 @@ export default function Review({
                       </small>{" "}
                       <b>{title}</b>
                       <small className="hint">{hint(row)}</small>
+                      {noteOf(row) && (
+                        <span className="note">{noteOf(row)}</span>
+                      )}
                     </span>
                     <ChevronRight size={15} className="turn" aria-hidden />
                   </summary>

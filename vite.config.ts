@@ -87,6 +87,8 @@ function shell(): Plugin {
   };
 }
 export default defineConfig({
+  // Vite must handle the PDF worker URL directly when serving the shared core.
+  optimizeDeps: { exclude: ["nook-ai-core"] },
   plugins: [react(), shell()],
   server: {
     proxy: { "/api": process.env.NOOK_API ?? "http://127.0.0.1:1431" },
